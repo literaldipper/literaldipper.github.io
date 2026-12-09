@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トレセン・トランジット（仮）</title>
+<style>
+  :root {
+    --bg: #0f141c;
+    --panel: #171f2b;
+    --panel-2: #202a3a;
+    --border: #324157;
+    --text: #e8eef7;
+    --muted: #98a8bf;
+    --accent: #58a6ff;
+    --good: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --gold: #facc15;
+    --tc: #c084fc;
+    --gakuen: #38bdf8;
+    --local: #34d399;
+    --ferry: #2dd4bf;
+    --edge-seat: #fb923c;
+    --center-seat: #60a5fa;
+    --spring: #f472b6;
+    --summer: #22d3ee;
+    --autumn: #fb923c;
+    --winter: #93c5fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group h1 { margin: 0; font-size: 1.08rem; }
+  .title-group .sub { font-size: 0.78rem; color: var(--muted); }
+  .status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .pill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+  .pill strong { color: var(--accent); }
+  .pill.best strong { color: var(--gold); }
+  .season-spring { color: var(--spring) !important; }
+  .season-summer { color: var(--summer) !important; }
+  .season-autumn { color: var(--autumn) !important; }
+  .season-winter { color: var(--winter) !important; }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #fff;
+    font-weight: 600;
+  }
+  button.qa {
+    background: #233247;
+    border-color: #486588;
+    color: #bae6fd;
+  }
+  button.hi {
+    background: #3b2f13;
+    border-color: #eab308;
+    color: #fef08a;
+    font-weight: 600;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 350px 1fr 380px;
+    gap: 12px;
+    padding: 12px;
+    min-height: calc(100vh - 60px);
+  }
+  @media (max-width: 1240px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 0.94rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hint { font-size: 0.76rem; color: var(--muted); }
+  .msg-warn { color: var(--warn); font-size: 0.78rem; font-weight: 600; }
+  .msg-err { color: var(--bad); font-size: 0.78rem; font-weight: 600; }
+  .msg-good { color: var(--good); font-size: 0.78rem; font-weight: 600; }
+  .passenger-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 76vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pax-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.79rem;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .pax-item:active { cursor: grabbing; }
+  .pax-item.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .pax-item.boarded { opacity: 0.56; }
+  .pax-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    margin-right: 4px;
+    background: #2c3a4f;
+  }
+  .badge.air { background: #3b2d54; color: #e9d5ff; }
+  .badge.tc { background: #33234a; color: var(--tc); }
+  .badge.gakuen { background: #17354a; color: var(--gakuen); }
+  .badge.local { background: #13382c; color: var(--local); }
+  .badge.op { background: #473314; color: #fde047; border: 1px solid #ca8a04; }
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+  }
+  .active-route-banner {
+    background: #132238;
+    border: 1px solid #3a5c8a;
+    border-radius: 7px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .active-route-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: #9ec5f8;
+    font-weight: 600;
+  }
+  .route-chain {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    min-height: 30px;
+  }
+  .node-chip {
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.76rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .node-chip.is-tc { border-color: var(--tc); color: var(--tc); }
+  .node-chip.is-gakuen { border-color: var(--gakuen); color: var(--gakuen); border-style: dashed; }
+  .node-chip.is-local { border-color: var(--local); color: var(--local); }
+  .node-chip.is-current { box-shadow: 0 0 0 2px var(--accent); font-weight: 700; }
+  .leg-breakdown {
+    font-size: 0.73rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .maps-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 900px) {
+    .maps-grid { grid-template-columns: 1fr; }
+  }
+  .insets-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .map-box {
+    background: #0d131c;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+  }
+  .map-caption {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+  svg.map-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .seat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    color: var(--muted);
+    background: #121924;
+    border: 1px solid #283548;
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+  .seat-tag {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .seat-tag.edge {
+    background: rgba(251, 146, 60, 0.16);
+    color: var(--edge-seat);
+    border: 1px solid rgba(251, 146, 60, 0.45);
+  }
+  .seat-tag.center {
+    background: rgba(96, 165, 250, 0.16);
+    color: var(--center-seat);
+    border: 1px solid rgba(96, 165, 250, 0.45);
+  }
+  .seats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    max-height: 295px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .seat-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 0.73rem;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s;
+  }
+  .seat-box.is-edge:not(.disabled-seat) {
+    border-color: rgba(251, 146, 60, 0.42);
+  }
+  .seat-box.is-center:not(.disabled-seat) {
+    border-color: rgba(96, 165, 250, 0.42);
+  }
+  .seat-box.placing-hint:not(.disabled-seat) {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .seat-box.drag-over {
+    border-color: var(--accent) !important;
+    background: #1b2f4a;
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .seat-box.disabled-seat {
+    opacity: 0.25;
+    cursor: not-allowed;
+    background: #131820;
+    touch-action: auto;
+  }
+  .seat-box.occupied { border-color: #4c8dff !important; }
+  .seat-box.dropped { border-color: var(--good) !important; opacity: 0.78; }
+  .seat-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .stress-bar {
+    height: 6px;
+    background: #0d1117;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+  .stress-fill {
+    height: 100%;
+    background: var(--good);
+    transition: width 0.25s, background-color 0.25s;
+  }
+  .box-panel {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.79rem;
+  }
+  .log-box {
+    background: #0c1017;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.76rem;
+    height: 225px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .log-entry { border-bottom: 1px solid #19212e; padding-bottom: 3px; }
+  .log-tc { color: var(--tc); }
+  .log-good { color: var(--good); }
+  .log-bad { color: var(--bad); }
+  .log-info { color: var(--gakuen); }
+  .log-ferry { color: var(--ferry); }
+  .log-gold { color: var(--gold); font-weight: 600; }
+  #drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    background: #1f3a5f;
+    color: #fff;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, -115%);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-group">
+    <h1>トレセン・トランジット（仮）</h1>
+    <div class="sub">各地のレース場にウマ娘を運んであげてください！</div>
+  </div>
+  <div class="status-pills">
+    <div class="pill">季節: <strong id="ui-season" class="season-spring">春</strong> <span id="ui-season-bias" class="hint"></span></div>
+    <div class="pill">ターン: <strong id="ui-turn">1</strong> / 5</div>
+    <div class="pill">フェーズ: <strong id="ui-phase">事前設定</strong></div>
+    <div class="pill">累計スコア: <strong id="ui-score">0</strong></div>
+    <div class="pill best">ハイスコア: <strong id="ui-highscore">0</strong></div>
+    <div class="pill">資金: <strong id="ui-funds">2400</strong></div>
+    <button id="btn-start" class="primary">運行開始</button>
+    <button id="btn-pause" disabled>一時停止</button>
+    <button id="btn-speed">速度: 標準</button>
+    <button id="btn-hi-search" class="hi">ハイスコア探索</button>
+    <button id="btn-qa" class="qa">検証テスト実行</button>
+    <button id="btn-reset">全リセット</button>
+  </div>
+</header>
+
+<main>
+  <!-- ① 乗客プール -->
+  <section class="card">
+    <h2>
+      <span>乗客候補（目的地固定・示唆表示）</span>
+      <span class="hint" id="ui-selected-pax-hint">未選択</span>
+    </h2>
+    <div class="hint">
+      クリック/タップ選択後に座席を押すか、乗客を座席へドラッグ/スワイプ配置できます。途中降車あり・途中乗車なし。
+    </div>
+    <div class="passenger-list" id="pax-list"></div>
+  </section>
+
+  <!-- ② 車両・ルートマップ・20席 -->
+  <section class="card">
+    <h2>
+      <span>車両・ルートマップ・20席スロット</span>
+      <span class="hint" id="ui-route-summary">距離: - / 所要: -</span>
+    </h2>
+
+    <div class="controls-row">
+      <label>車両:
+        <select id="sel-vehicle"></select>
+      </label>
+      <span class="hint" id="ui-vehicle-desc"></span>
+    </div>
+
+    <div class="controls-row">
+      <label>出発地:
+        <select id="sel-origin"></select>
+      </label>
+      <span class="hint" id="ui-origin-lock"></span>
+      <label>最終目的地:
+        <select id="sel-dest"></select>
+      </label>
+    </div>
+
+    <div class="controls-row">
+      <label>途中経由（上限4箇所）:
+        <select id="sel-waypoint"></select>
+      </label>
+      <button id="btn-add-wp">経由追加</button>
+      <button id="btn-undo-wp">経由を1つ戻す</button>
+      <button id="btn-clear-wp">経由クリア</button>
+    </div>
+    <div id="ui-route-feedback" class="hint">途中経由地は最大4箇所まで追加できます。</div>
+
+    <div class="active-route-banner">
+      <div class="active-route-title">
+        <span>現在構築中のルート</span>
+        <span id="ui-route-mode-tag"></span>
+      </div>
+      <div class="route-chain" id="route-chain"></div>
+      <div class="leg-breakdown" id="leg-breakdown"></div>
+    </div>
+
+    <div class="maps-grid">
+      <div class="map-box">
+        <div class="map-caption">
+          <span>日本列島全体（上＝北／下＝南・左＝西／右＝東）</span>
+          <span>●現在地 ○経路</span>
+        </div>
+        <svg id="map-japan" class="map-svg" viewBox="0 0 380 330" aria-label="日本地図ルートマップ"></svg>
+      </div>
+      <div class="insets-col">
+        <div class="map-box">
+          <div class="map-caption">
+            <span>関東エリア拡大図</span>
+            <span style="color:var(--gakuen);" id="ui-gakuen-dir-label">学園破線: -</span>
+          </div>
+          <svg id="map-kanto" class="map-svg" viewBox="0 0 240 150" aria-label="関東エリア拡大図"></svg>
+        </div>
+        <div class="map-box">
+          <div class="map-caption">
+            <span>東海・関西エリア拡大図</span>
+            <span style="color:var(--tc);">栗東⇄中京/京都/阪神/地方</span>
+          </div>
+          <svg id="map-kansai" class="map-svg" viewBox="0 0 240 150" aria-label="東海・関西エリア拡大図"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="seat-legend">
+      <div>
+        <span class="seat-tag edge">端</span> 端席（外が見える・波あり客は増えにくい傾向／ランダム性あり）
+        <span class="seat-tag center" style="margin-left:6px;">中</span> 中央席（基準・安定枠はどこでも楽）
+      </div>
+      <span id="ui-seat-context-note">乗客選択で相性目安を表示</span>
+    </div>
+    <div class="seats-grid" id="seats-grid"></div>
+  </section>
+
+  <!-- ③ ストレス可視化・ログ・結果 -->
+  <section class="card">
+    <h2>
+      <span>ストレス可視化＆区間理由</span>
+      <span class="hint" id="ui-progress-label">待機中</span>
+    </h2>
+    <div class="box-panel" id="run-status">
+      各地のレース場にウマ娘を運んであげてください！出発地・経由地・最終目的地と座席を決めて「運行開始」を押してください。
+    </div>
+    <div class="box-panel" id="stress-detail-box">
+      <strong>乗客別ストレス内訳：</strong> 未運行
+    </div>
+    <div class="log-box" id="log-box"></div>
+    <h2><span>ターン / 最終リザルト / ハイスコア検証</span></h2>
+    <div class="box-panel" id="result-box">5ターン終了後に総合評価を表示します。</div>
+  </section>
+</main>
+
+<div id="drag-ghost"></div>
+
+<script>
+const MAX_WAYPOINTS = 4;
+const HIGHSCORE_STORAGE_KEY = "tresen_transit_highscore_v1";
+
+const PLACES = {
+  sapporo:    { id: "sapporo",    name: "札幌レース場", kind: "course", port: true,  area: "hokkaido", x: 141.35, y: 43.06, jpX: 256, jpY: 42,  lx: 0,   ly: -10 },
+  mombetsu:   { id: "mombetsu",   name: "門別レース場", kind: "local",  port: true,  area: "hokkaido", x: 142.36, y: 42.50, jpX: 278, jpY: 54,  lx: 16,  ly: 3 },
+  hakodate:   { id: "hakodate",   name: "函館レース場", kind: "course", port: true,  area: "hokkaido", x: 140.76, y: 41.80, jpX: 238, jpY: 88,  lx: -32, ly: 3 },
+  morioka:    { id: "morioka",    name: "盛岡レース場", kind: "local",  port: false, area: "tohoku",   x: 141.15, y: 39.70, jpX: 248, jpY: 118, lx: 18,  ly: 2 },
+  mizusawa:   { id: "mizusawa",   name: "水沢レース場", kind: "local",  port: false, area: "tohoku",   x: 141.14, y: 39.14, jpX: 246, jpY: 132, lx: 18,  ly: 4 },
+  fukushima:  { id: "fukushima",  name: "福島レース場", kind: "course", port: false, area: "tohoku",   x: 140.47, y: 37.76, jpX: 236, jpY: 152, lx: 16,  ly: 3 },
+  niigata:    { id: "niigata",    name: "新潟レース場", kind: "course", port: true,  area: "niigata",  x: 139.04, y: 37.92, jpX: 204, jpY: 158, lx: -34, ly: 4 },
+  miho:       { id: "miho",       name: "美浦TC",       kind: "tc",     port: false, area: "kanto",    x: 140.32, y: 35.98, jpX: 236, jpY: 186, lx: 14,  ly: 3,  kX: 196, kY: 32,  klx: 0,   kly: -9,  tcHeal: 24, tcBuffTurns: 1, tcExtraTime: 22, tcBonusScore: 55 },
+  urawa:      { id: "urawa",      name: "浦和レース場", kind: "local",  port: false, area: "kanto",    x: 139.65, y: 35.86, jpX: 214, jpY: 196, lx: -16, ly: -8, kX: 118, kY: 74,  klx: 0,   kly: -8 },
+  funabashi:  { id: "funabashi",  name: "船橋レース場", kind: "local",  port: true,  area: "kanto",    x: 139.98, y: 35.69, jpX: 234, jpY: 202, lx: 18,  ly: -4, kX: 186, kY: 66,  klx: 16,  kly: -5 },
+  nakayama:   { id: "nakayama",   name: "中山レース場", kind: "course", port: true,  area: "kanto",    x: 139.96, y: 35.72, jpX: 226, jpY: 206, lx: 16,  ly: 4,  kX: 174, kY: 88,  klx: 16,  kly: 4 },
+  gakuen:     { id: "gakuen",     name: "トレセン学園", kind: "gakuen", port: false, area: "kanto",    x: 139.38, y: 35.68, jpX: 196, jpY: 204, lx: -34, ly: -9, kX: 78,  kY: 48,  klx: 0,   kly: -10 },
+  tokyo:      { id: "tokyo",      name: "東京レース場", kind: "course", port: false, area: "kanto",    x: 139.69, y: 35.66, jpX: 204, jpY: 218, lx: -26, ly: 13, kX: 74,  kY: 104, klx: -14, kly: 12 },
+  ooi:        { id: "ooi",        name: "大井レース場", kind: "local",  port: true,  area: "kanto",    x: 139.74, y: 35.61, jpX: 214, jpY: 222, lx: 18,  ly: 12, kX: 124, kY: 118, klx: 0,   kly: 13 },
+  kawasaki:   { id: "kawasaki",   name: "川崎レース場", kind: "local",  port: true,  area: "kanto",    x: 139.70, y: 35.53, jpX: 192, jpY: 228, lx: -28, ly: 14, kX: 102, kY: 126, klx: -12, kly: 13 },
+  kasamatsu:  { id: "kasamatsu",  name: "笠松レース場", kind: "local",  port: false, area: "tokai",    x: 136.76, y: 35.37, jpX: 168, jpY: 216, lx: -18, ly: -9, wX: 188, wY: 34,  wlx: 0,   wly: -8 },
+  nagoya:     { id: "nagoya",     name: "名古屋レース場", kind: "local", port: true,  area: "tokai",    x: 136.88, y: 35.12, jpX: 172, jpY: 224, lx: -14, ly: -9, wX: 206, wY: 58,  wlx: 14,  wly: -4 },
+  chukyo:     { id: "chukyo",     name: "中京レース場", kind: "course", port: true,  area: "tokai",    x: 136.96, y: 35.10, jpX: 178, jpY: 232, lx: 0,   ly: 13, wX: 206, wY: 96,  wlx: 0,   wly: 13 },
+  kanazawa:   { id: "kanazawa",   name: "金沢レース場", kind: "local",  port: false, area: "kanazawa", x: 136.65, y: 36.65, jpX: 176, jpY: 188, lx: -18, ly: -8 },
+  ritto:      { id: "ritto",      name: "栗東TC",       kind: "tc",     port: false, area: "kansai",   x: 135.99, y: 35.02, jpX: 158, jpY: 226, lx: 0,   ly: -10, wX: 142, wY: 52,  wlx: 0,   wly: -9,  tcHeal: 24, tcBuffTurns: 1, tcExtraTime: 22, tcBonusScore: 55 },
+  kyoto:      { id: "kyoto",      name: "京都レース場", kind: "course", port: false, area: "kansai",   x: 135.76, y: 34.93, jpX: 146, jpY: 232, lx: -16, ly: -10, wX: 92,  wY: 66,  wlx: -14, wly: -9 },
+  hanshin:    { id: "hanshin",    name: "阪神レース場", kind: "course", port: true,  area: "kansai",   x: 135.36, y: 34.77, jpX: 136, jpY: 244, lx: -14, ly: 14, wX: 74,  wY: 114, wlx: -12, wly: 13 },
+  sonoda:     { id: "sonoda",     name: "園田レース場", kind: "local",  port: false, area: "kansai",   x: 135.42, y: 34.75, jpX: 124, jpY: 238, lx: -24, ly: -4, wX: 42,  wY: 92,  wlx: -8,  wly: -8 },
+  himeji:     { id: "himeji",     name: "姫路レース場", kind: "local",  port: false, area: "kansai",   x: 134.69, y: 34.83, jpX: 112, jpY: 248, lx: -14, ly: 13, wX: 28,  wY: 124, wlx: 0,   wly: 13 },
+  kokura:     { id: "kokura",     name: "小倉レース場", kind: "course", port: true,  area: "kyushu",   x: 130.88, y: 33.86, jpX: 62,  jpY: 274, lx: 0,   ly: 14 },
+  saga:       { id: "saga",       name: "佐賀レース場", kind: "local",  port: false, area: "kyushu",   x: 130.30, y: 33.25, jpX: 44,  jpY: 294, lx: 0,   ly: 14 },
+  kochi:      { id: "kochi",      name: "高知レース場", kind: "local",  port: true,  area: "kochi",    x: 133.53, y: 33.56, jpX: 108, jpY: 276, lx: 0,   ly: 14 }
+};
+
+const TRAIN_DIRECTED_EDGES = [
+  ["gakuen", "tokyo"], ["tokyo", "gakuen"],
+  ["gakuen", "nakayama"], ["nakayama", "gakuen"],
+  ["gakuen", "miho"], ["miho", "gakuen"],
+  ["gakuen", "urawa"], ["urawa", "gakuen"],
+  ["gakuen", "kawasaki"], ["kawasaki", "gakuen"],
+  ["tokyo", "nakayama"], ["nakayama", "tokyo"],
+  ["tokyo", "miho"], ["miho", "tokyo"],
+  ["tokyo", "urawa"], ["urawa", "tokyo"],
+  ["tokyo", "ooi"], ["ooi", "tokyo"],
+  ["tokyo", "kawasaki"], ["kawasaki", "tokyo"],
+  ["nakayama", "miho"], ["miho", "nakayama"],
+  ["nakayama", "funabashi"], ["funabashi", "nakayama"],
+  ["urawa", "ooi"], ["ooi", "urawa"],
+  ["ooi", "kawasaki"], ["kawasaki", "ooi"],
+  ["nakayama", "fukushima"], ["fukushima", "nakayama"],
+  ["miho", "fukushima"], ["fukushima", "miho"],
+  ["fukushima", "mizusawa"], ["mizusawa", "fukushima"],
+  ["mizusawa", "morioka"], ["morioka", "mizusawa"],
+  ["morioka", "hakodate"], ["hakodate", "morioka"],
+  ["fukushima", "hakodate"], ["hakodate", "fukushima"],
+  ["hakodate", "sapporo"], ["sapporo", "hakodate"],
+  ["sapporo", "mombetsu"], ["mombetsu", "sapporo"],
+  ["gakuen", "niigata"], ["niigata", "gakuen"],
+  ["tokyo", "niigata"], ["niigata", "tokyo"],
+  ["niigata", "kanazawa"], ["kanazawa", "niigata"],
+  ["niigata", "fukushima"], ["fukushima", "niigata"],
+  ["niigata", "morioka"], ["morioka", "niigata"],
+  ["niigata", "hakodate"], ["hakodate", "niigata"],
+  ["niigata", "sapporo"], ["sapporo", "niigata"],
+  ["gakuen", "chukyo"], ["chukyo", "gakuen"],
+  ["tokyo", "chukyo"], ["chukyo", "tokyo"],
+  ["nakayama", "chukyo"], ["chukyo", "nakayama"],
+  ["chukyo", "nagoya"], ["nagoya", "chukyo"],
+  ["chukyo", "kasamatsu"], ["kasamatsu", "chukyo"],
+  ["kasamatsu", "kanazawa"], ["kanazawa", "kasamatsu"],
+  ["chukyo", "ritto"], ["ritto", "chukyo"],
+  ["nagoya", "ritto"], ["ritto", "nagoya"],
+  ["chukyo", "kyoto"], ["kyoto", "chukyo"],
+  ["ritto", "kyoto"], ["kyoto", "ritto"],
+  ["ritto", "hanshin"], ["hanshin", "ritto"],
+  ["ritto", "sonoda"], ["sonoda", "ritto"],
+  ["ritto", "kokura"], ["kokura", "ritto"],
+  ["kyoto", "hanshin"], ["hanshin", "kyoto"],
+  ["hanshin", "sonoda"], ["sonoda", "hanshin"],
+  ["sonoda", "himeji"], ["himeji", "sonoda"],
+  ["hanshin", "kokura"], ["kokura", "hanshin"],
+  ["hanshin", "kochi"], ["kochi", "hanshin"],
+  ["kokura", "saga"], ["saga", "kokura"]
+];
+
+function isTrainEdgeAllowed(aId, bId) {
+  if (aId === bId) return false;
+  if ((aId === "miho" && bId === "niigata") || (aId === "niigata" && bId === "miho")) {
+    return false;
+  }
+  return TRAIN_DIRECTED_EDGES.some(([u, v]) => u === aId && v === bId);
+}
+
+function isSeikanCrossing(aId, bId) {
+  const northSide = new Set(["mombetsu", "hakodate", "sapporo"]);
+  return northSide.has(aId) !== northSide.has(bId);
+}
+
+function isEdgeSeatIndex(seatIndex) {
+  return seatIndex % 4 === 0 || seatIndex % 4 === 3;
+}
+
+const DEST_CANDIDATES = Object.values(PLACES).filter(p => p.id !== "gakuen");
+
+const SEASONS = [
+  {
+    id: "spring", name: "春", cssClass: "season-spring", biasLabel: "阪神・中山・小倉・南関寄り（夏場除外）",
+    weights: { hanshin: 3.2, nakayama: 3.2, kokura: 3.0, urawa: 1.6, funabashi: 1.6, ooi: 1.6, kawasaki: 1.6, tokyo: 1.4, kyoto: 1.3, chukyo: 1.2, nagoya: 1.2, kasamatsu: 1.1, sonoda: 1.2, himeji: 1.1, fukushima: 1.0, miho: 0.9, ritto: 0.9, niigata: 0.8, morioka: 0.8, mizusawa: 0.8, mombetsu: 0.7, kochi: 0.9, saga: 0.9, kanazawa: 0.9 }
+  },
+  {
+    id: "summer", name: "夏", cssClass: "season-summer", biasLabel: "札幌・函館・門別・盛岡・水沢・新潟・福島・中京・小倉寄り",
+    weights: { sapporo: 3.4, mombetsu: 2.8, hakodate: 3.0, morioka: 2.4, mizusawa: 2.2, niigata: 3.2, fukushima: 3.0, kokura: 2.8, chukyo: 2.5, nagoya: 1.6, kasamatsu: 1.4, kochi: 1.5, saga: 1.4, kanazawa: 1.3, tokyo: 0.8, nakayama: 0.8, kyoto: 0.8, hanshin: 0.8, urawa: 0.8, funabashi: 0.8, ooi: 0.8, kawasaki: 0.8, sonoda: 0.9, himeji: 0.9, miho: 0.8, ritto: 0.8 }
+  },
+  {
+    id: "autumn", name: "秋", cssClass: "season-autumn", biasLabel: "東京・京都・福島・地方各場寄り（夏場除外）",
+    weights: { tokyo: 3.3, kyoto: 3.2, fukushima: 2.8, morioka: 1.6, mizusawa: 1.5, urawa: 1.5, funabashi: 1.5, ooi: 1.5, kawasaki: 1.5, nagoya: 1.4, kasamatsu: 1.3, sonoda: 1.4, himeji: 1.3, nakayama: 1.4, hanshin: 1.4, chukyo: 1.2, miho: 1.2, ritto: 1.2, niigata: 1.0, mombetsu: 0.9, kokura: 0.9, kochi: 1.1, saga: 1.1, kanazawa: 1.1 }
+  },
+  {
+    id: "winter", name: "冬", cssClass: "season-winter", biasLabel: "阪神・中山・中京・地方ダート寄り（門別・福島・新潟・夏場除外）",
+    weights: { hanshin: 3.3, nakayama: 3.3, chukyo: 3.1, morioka: 1.4, mizusawa: 1.4, kochi: 2.0, saga: 2.0, kanazawa: 1.5, sonoda: 1.6, himeji: 1.5, nagoya: 1.5, kasamatsu: 1.4, urawa: 1.3, funabashi: 1.3, ooi: 1.3, kawasaki: 1.3, tokyo: 1.1, kyoto: 1.1, miho: 0.8, ritto: 0.9 }
+  }
+];
+
+function isPlaceOpenInSeason(placeId, seasonId) {
+  const p = PLACES[placeId];
+  if (!p) return false;
+  if (seasonId === "summer") {
+    return true;
+  }
+  if (placeId === "sapporo" || placeId === "hakodate") {
+    return false;
+  }
+  if (seasonId === "winter") {
+    return !["mombetsu", "fukushima", "niigata"].includes(placeId);
+  }
+  return true;
+}
+
+const VEHICLES = {
+  truck: {
+    id: "truck", name: "バ運車", seats: 12, speedKmh: 72, swayAdd: -0.05, cost: 180,
+    desc: "12席・72km/h・地方コース直接可・柔軟な巡回が可能。本州〜北海道では青函フェリー隠し判定あり。"
+  },
+  train: {
+    id: "train", name: "貸切列車", seats: 20, speedKmh: 115, swayAdd: -0.18, cost: 360,
+    desc: "20席・115km/h・地方コースは目的地に取らない。一筆書き＆路線接続必須（美浦⇄新潟直通不可）。"
+  },
+  ferry: {
+    id: "ferry", name: "大型フェリー", seats: 16, speedKmh: 48, swayAdd: -0.25, cost: 300,
+    desc: "16席・48km/h・低揺れだが低速。港近接場（中山・中京・阪神・小倉・函館・札幌・新潟・門別・船橋・大井・川崎・名古屋・高知）向け。"
+  },
+  plane: {
+    id: "plane", name: "チャーター機", seats: 8, speedKmh: 540, swayAdd: 0.08, cost: 580,
+    desc: "8席・540km/h・全拠点（中央・地方レース場・TC・学園）へ着陸可。高コスト＆適性なしは負荷増。"
+  }
+};
+
+const TURF_RANKS = { "◎": 0.88, "○": 0.96, "△": 1.06, "×": 1.18 };
+const DISTANCES = ["短距離", "マイル", "中距離", "長距離"];
+const STYLES = ["逃げ", "先行", "差し", "まくり"];
+
+const REAL_HORSE_BLOCKLIST_JA = new Set([
+  "トウカイテイオー", "メジロマックイーン", "スペシャルウィーク", "サイレンススズカ",
+  "オグリキャップ", "ゴールドシップ", "ダイワスカーレット", "ウオッカ",
+  "シンボリルドルフ", "マルゼンスキー", "ミホノブルボン", "ライスシャワー",
+  "ナリタブライアン", "マヤノトップガン", "タマモクロス", "ビワハヤヒデ",
+  "エルコンドルパサー", "グラスワンダー", "セイウンスカイ", "キングヘイロー",
+  "ハルウララ", "テイエムオペラオー", "アグネスタキオン", "マンハッタンカフェ",
+  "エアグルーヴ", "ナイスネイチャ", "イクイノックス", "アーモンドアイ",
+  "ディープインパクト", "キタサンブラック", "カルストンライトオ", "マチカネタンホイザ",
+  "マチカネフクキタル"
+]);
+
+const REAL_HORSE_BLOCKLIST_EN = new Set([
+  "TOKAITEIO", "MEJIROMCQUEEN", "SPECIALWEEK", "SILENCESUZUKA",
+  "OGRICAP", "GOLDSHIP", "DAIWASCARLET", "VODKA",
+  "SYMBOLIRUDOLF", "MARUZENSKY", "MIHONOBOURBON", "RICESHOWER",
+  "NARITABRIAN", "MAYANOTOPGUN", "TAMAMOCROSS", "BIWAHAYAHIDE",
+  "ELCONDORPASA", "GRASSWONDER", "SEIWUNSKY", "KINGHALO",
+  "HARUURARA", "TMOPERA O", "AGNESTACHYON", "MANHATTANCAFE",
+  "AIRGROOVE", "NICENATURE", "EQUINOX", "ALMONDEYE",
+  "DEEPIMPACT", "KITASANBLACK", "KALSTONLIGHTO", "MATIKANETANNHOISER",
+  "MATIKANEFUKUKITARU"
+]);
+
+// ti / si 等を用いた短縮表記（18文字制限内に収めつつ、実在馬名照合は正規化ベースで判定）
+function toCompactRoman(str) {
+  return String(str || "")
+    .replace(/chi/gi, m => (m[0] === "C" ? "Ti" : "ti"))
+    .replace(/shi/gi, m => (m[0] === "S" ? "Si" : "si"));
+}
+
+function normalizeEnForBlocklist(str) {
+  return String(str || "")
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "")
+    .replace(/TI/g, "CHI")
+    .replace(/SI/g, "SHI");
+}
+
+function normalizeJa(str) {
+  return String(str || "").trim();
+}
+
+const RAW_HORSE_NAME_POOL = [
+  // 風・光・空系
+  { id: "wm_01", ja: "カゼノカケラ", en: "Kazenokakera", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_02", ja: "ヒカリノハシラ", en: "Hikarinohashira", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_03", ja: "ソライロノツバサ", en: "Soraironotsubasa", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_04", ja: "アサモヤノカゼ", en: "Asamoyanokaze", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_05", ja: "ユウゾラノヒカリ", en: "Yuuzoranohikari", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_06", ja: "カゼトヒカリノマイ", en: "Kasetohikarinomai", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_07", ja: "ヒカリノスジ", en: "Hikarinusuji", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_08", ja: "ソラカゼーラ", en: "Sorakazera", choonpuMode: "keep", poolTag: "wind_light" },
+  { id: "wm_09", ja: "アケボノノカゼ", en: "Akebononokaze", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_10", ja: "ヒカリノシズク", en: "Hikarinoshizuku", choonpuMode: "omit", poolTag: "wind_light" },
+  { id: "wm_11", ja: "ハルカゼーノ", en: "Harukazeno", choonpuMode: "keep", poolTag: "wind_light" },
+  { id: "wm_12", ja: "ソラワタルカゼ", en: "Sorawatarukaze", choonpuMode: "omit", poolTag: "wind_light" },
+
+  // 草木・季節・水辺系
+  { id: "np_01", ja: "ミズベノサザナミ", en: "Mizubenosazanami", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_02", ja: "ハルノキザハシ", en: "Harunokizahashi", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_03", ja: "キリサメノソラ", en: "Kirisamenosora", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_04", ja: "シモバシラノミチ", en: "Simobasiranomiti", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_05", ja: "スズランノカオリ", en: "Suzurannokaori", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_06", ja: "アキカゼノワルツ", en: "Akikazenowarutsu", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_07", ja: "サクラノワルツ", en: "Sakuranowarutsu", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_08", ja: "モミジノカゲ", en: "Momijinokage", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_09", ja: "ナギサノミチ", en: "Nagisanomiti", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_10", ja: "ユキノシタノハナ", en: "Yukinositanohana", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_11", ja: "ワカバノカゼ", en: "Wakabanokaze", choonpuMode: "omit", poolTag: "nature" },
+  { id: "np_12", ja: "ツユノヒカリ", en: "Tuyunohikari", choonpuMode: "omit", poolTag: "nature" },
+
+  // 冠名＋語幹系
+  { id: "cr_01", ja: "シノノメフブキ", en: "Sinonomefubuki", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_02", ja: "ツキカゲノスール", en: "Tukikagenosuru", choonpuMode: "keep", poolTag: "crown_stem" },
+  { id: "cr_03", ja: "コガネノヴァ", en: "Koganevuva", choonpuMode: "keep", poolTag: "crown_stem" },
+  { id: "cr_04", ja: "アカネノベル", en: "Akanenoberu", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_05", ja: "ミドリノアルト", en: "Midoriaruto", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_06", ja: "スミレリュミエール", en: "Sumireryumieru", choonpuMode: "keep", poolTag: "crown_stem" },
+  { id: "cr_07", ja: "ホシゾラノベル", en: "Hosizoranoberu", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_08", ja: "アオゾラノヴァ", en: "Aozoranova", choonpuMode: "keep", poolTag: "crown_stem" },
+  { id: "cr_09", ja: "ユウギリノスール", en: "Yuugirinosuru", choonpuMode: "keep", poolTag: "crown_stem" },
+  { id: "cr_10", ja: "キサラギノカゼ", en: "Kisaraginokaze", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_11", ja: "ツバキノソナタ", en: "Tsubakinosonata", choonpuMode: "omit", poolTag: "crown_stem" },
+  { id: "cr_12", ja: "シノノメーラ", en: "Sinonomeera", choonpuMode: "keep", poolTag: "crown_stem" },
+
+  // 街道・旅路・方角系（chi/shi→ti/si 適用後でも18文字以内に収まる）
+  { id: "tr_01", ja: "ミナミノカイドウ", en: "Minaminokaido", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_02", ja: "キタノワタリドリ", en: "Kitanowataridori", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_03", ja: "ニシノヨアケ", en: "Nisinooake", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_04", ja: "ヒガシノトビラ", en: "HigasinoTobira", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_05", ja: "タビビトノトキ", en: "Tabibitonotoki", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_06", ja: "ハルカゼノワダチ", en: "Harukazenowadati", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_07", ja: "ミチシルベノホシ", en: "Mitisirubenohosi", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_08", ja: "トウゲノカゼ", en: "Tougenokaze", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_09", ja: "ミナトノカゼ", en: "Minatonokaze", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_10", ja: "ワタリドリノソラ", en: "Wataridorinosora", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_11", ja: "カイドウノヒカリ", en: "Kaidonohikari", choonpuMode: "omit", poolTag: "route_dir" },
+  { id: "tr_12", ja: "ヨアケノワダチ", en: "Yoakenowadati", choonpuMode: "omit", poolTag: "route_dir" }
+];
+
+const HORSE_NAME_POOL = RAW_HORSE_NAME_POOL.map(item => ({
+  ...item,
+  en: toCompactRoman(item.en)
+}));
+
+function validateNameEntry(entry) {
+  const errors = [];
+  if (!entry || typeof entry.ja !== "string" || typeof entry.en !== "string") {
+    return ["データ形式が不正です"];
+  }
+  const jaLen = [...entry.ja].length;
+  const enLen = entry.en.length;
+  if (jaLen === 0 || jaLen > 9) {
+    errors.push(`カタカナ文字数違反(${jaLen}文字/上限9): ${entry.ja}`);
+  }
+  if (enLen === 0 || enLen > 18) {
+    errors.push(`ローマ字文字数違反(${enLen}文字/上限18): ${entry.en}`);
+  }
+  if (REAL_HORSE_BLOCKLIST_JA.has(normalizeJa(entry.ja))) {
+    errors.push(`実在馬名重複(JA): ${entry.ja}`);
+  }
+  if (REAL_HORSE_BLOCKLIST_EN.has(normalizeEnForBlocklist(entry.en))) {
+    errors.push(`実在馬名重複(EN): ${entry.en}`);
+  }
+  return errors;
+}
+
+function getValidatedNamePool() {
+  return HORSE_NAME_POOL.filter(entry => validateNameEntry(entry).length === 0);
+}
+
+function pickTurnPassengerNames(count = 14) {
+  const validPool = getValidatedNamePool();
+  const shuffled = [...validPool].sort(() => Math.random() - 0.5);
+  const picked = [];
+  const usedJa = new Set();
+
+  for (const item of shuffled) {
+    if (usedJa.has(item.ja)) continue;
+    usedJa.add(item.ja);
+    picked.push(item);
+    if (picked.length >= count) break;
+  }
+  return picked;
+}
+
+function loadHighScore() {
+  try {
+    const raw = localStorage.getItem(HIGHSCORE_STORAGE_KEY);
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveHighScore(val) {
+  try {
+    localStorage.setItem(HIGHSCORE_STORAGE_KEY, String(Math.round(val)));
+  } catch {
+    // ストレージ不可環境は無視
+  }
+}
+
+const state = {
+  turn: 1,
+  maxTurns: 5,
+  seasonIdx: 0,
+  phase: "SETUP",
+  paused: false,
+  speedMs: 1100,
+  score: 0,
+  highScore: loadHighScore(),
+  funds: 2400,
+  turnScores: [],
+  selectedPaxId: null,
+  vehicleId: "truck",
+  originId: "gakuen",
+  destId: "hanshin",
+  waypoints: [],
+  currentNodeIdx: 0,
+  routeFeedback: "",
+  routeFeedbackType: "hint",
+  passengers: [],
+  seats: Array.from({ length: 20 }, (_, i) => ({
+    index: i,
+    paxId: null,
+    status: "EMPTY"
+  })),
+  discoveredAir: {},
+  discoveredSeikan: false
+};
+
+function syncHighScore() {
+  if (state.score > state.highScore) {
+    state.highScore = state.score;
+    saveHighScore(state.highScore);
+    return true;
+  }
+  return false;
+}
+
+function randChoice(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function weightedChoice(items, weightFn) {
+  const weights = items.map(weightFn);
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return items[0];
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function pickRank() {
+  return weightedChoice(["◎", "○", "△", "×"], r => ({ "◎": 2.2, "○": 3.5, "△": 3.0, "×": 1.3 }[r]));
+}
+
+function getStyleMeta(style) {
+  if (style === "先行") return { mult: 0.94, label: "安定枠(ブレ少)", wave: 0.05, unstable: false };
+  if (style === "差し") return { mult: 0.96, label: "安定枠(TC/後半噛合)", wave: 0.09, unstable: false };
+  if (style === "逃げ") return { mult: 1.05, label: "気性・頑固波あり", wave: 0.28, unstable: true };
+  return { mult: 1.10, label: "気性・頑固波あり", wave: 0.32, unstable: true };
+}
+
+function computeTransportFactor(pax) {
+  const goingMult =
+    TURF_RANKS[pax.going.good] *
+    TURF_RANKS[pax.going.yielding] *
+    TURF_RANKS[pax.going.soft] *
+    TURF_RANKS[pax.going.heavy];
+
+  const turfBalance = Math.sqrt(TURF_RANKS[pax.going.good] * TURF_RANKS[pax.going.soft]);
+  const distMult = { "短距離": 1.12, "マイル": 1.03, "中距離": 0.97, "長距離": 0.90 }[pax.distance];
+
+  let surfMult = { "芝": 1.04, "ダート": 0.95, "障害": 0.76 }[pax.surface];
+  if (pax.surface === "障害") {
+    surfMult *= Math.pow(turfBalance, 0.35);
+  }
+
+  const styleMult = getStyleMeta(pax.style).mult;
+  const raw = Math.pow(goingMult, 0.5) * distMult * surfMult * styleMult;
+  return Math.max(0.58, Math.min(1.55, Number(raw.toFixed(3))));
+}
+
+function pickDestinationForPassenger(season, originId, surface, allowGakuen = true) {
+  if (allowGakuen && originId !== "gakuen" && Math.random() < 0.12) {
+    return "gakuen";
+  }
+  const isDirt = surface === "ダート";
+  const candidates = DEST_CANDIDATES.filter(d => {
+    if (d.id === originId) return false;
+    if (!isPlaceOpenInSeason(d.id, season.id)) return false;
+    if (d.kind === "local" && !isDirt) return false;
+    return true;
+  });
+  const pool = candidates.length > 0 ? candidates : DEST_CANDIDATES.filter(d => d.id !== originId && d.kind !== "local");
+  return weightedChoice(pool.length > 0 ? pool : DEST_CANDIDATES, d => season.weights[d.id] || 1.0).id;
+}
+
+function generatePassengersForSeason(season) {
+  const entries = pickTurnPassengerNames(14);
+  const prevFar = ["sapporo", "mombetsu", "hakodate", "kokura", "kochi", "saga"].includes(state.originId);
+  const prevGakuenOnly = state.turn > 1 && state.originId === "gakuen";
+
+  let gakuenCount = 0;
+  const maxGakuen = 2;
+  const gakuenChance = prevGakuenOnly ? 0.04 : prevFar ? 0.18 : 0.12;
+
+  return entries.map((entry, idx) => {
+    const isJumpOp = Math.random() < 0.12;
+    const surface = isJumpOp ? "障害" : randChoice(["芝", "ダート"]);
+    const distance = surface === "障害" ? "長距離" : randChoice(DISTANCES);
+    const style = randChoice(STYLES);
+
+    let destId;
+    if (gakuenCount < maxGakuen && state.originId !== "gakuen" && Math.random() < gakuenChance) {
+      destId = "gakuen";
+      gakuenCount += 1;
+    } else {
+      destId = pickDestinationForPassenger(season, state.originId, surface, false);
+    }
+
+    const pax = {
+      id: `pax_${state.turn}_${idx}`,
+      name: entry.ja,
+      nameEn: entry.en,
+      choonpuMode: entry.choonpuMode,
+      poolTag: entry.poolTag,
+      destId,
+      going: {
+        good: pickRank(),
+        yielding: pickRank(),
+        soft: pickRank(),
+        heavy: pickRank()
+      },
+      distance,
+      surface,
+      style,
+      airAptitude: Math.random() < 0.25,
+      seikanCalm: Math.random() < 0.50,
+      stress: 0,
+      lastDelta: 0,
+      lastReason: "待機中",
+      buffRemainingTurns: 0,
+      buffFactor: style === "差し" ? 0.62 : 0.72
+    };
+    pax.transportFactor = computeTransportFactor(pax);
+    return pax;
+  });
+}
+
+function getFullRoute() {
+  return [state.originId, ...state.waypoints, state.destId];
+}
+
+function isGakuenLeg(fromId, toId) {
+  return fromId === "gakuen" || toId === "gakuen";
+}
+
+function calcLegDistanceKm(fromId, toId, vehicle) {
+  if (fromId === toId) return 0;
+  if (isGakuenLeg(fromId, toId)) {
+    return 18;
+  }
+  const a = PLACES[fromId];
+  const b = PLACES[toId];
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(b.y - a.y);
+  const dLon = toRad(b.x - a.x);
+  const lat1 = toRad(a.y);
+  const lat2 = toRad(b.y);
+  const h =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const straightKm = 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  const detourFactor = vehicle.id === "plane" ? 1.04 : vehicle.id === "train" ? 1.24 : 1.18;
+  return Math.max(25, Math.round(straightKm * detourFactor));
+}
+
+function calcLegMetrics(fromId, toId, vehicle) {
+  if (fromId === toId) {
+    return { km: 0, speedKmh: vehicle.speedKmh, minutes: 0 };
+  }
+  const km = calcLegDistanceKm(fromId, toId, vehicle);
+  const speedKmh = vehicle.speedKmh;
+  if (isGakuenLeg(fromId, toId)) {
+    return { km, speedKmh, minutes: 20 };
+  }
+  const travelMinutes = (km / speedKmh) * 60;
+  const terminalOverhead = vehicle.id === "plane" ? 35 : vehicle.id === "ferry" ? 30 : 12;
+  const tcExtra = PLACES[toId]?.kind === "tc" ? PLACES[toId].tcExtraTime : 0;
+  const minutes = Math.max(15, Math.round(travelMinutes + terminalOverhead + tcExtra));
+  return { km, speedKmh, minutes };
+}
+
+function isLegAllowed(fromId, toId, vehicle, visitedSet = null) {
+  if (!fromId || !toId || fromId === toId) return false;
+  const to = PLACES[toId];
+  if (!to) return false;
+
+  if (vehicle.id === "train") {
+    if (visitedSet && visitedSet.has(toId)) return false;
+    return isTrainEdgeAllowed(fromId, toId);
+  }
+  if (vehicle.id === "ferry") {
+    if ((to.kind === "course" || to.kind === "local") && !to.port) return false;
+    return true;
+  }
+  return true;
+}
+
+function getValidNextPlaces(fromId, vehicle, visitedSet = null, requireFinalDestEligible = false) {
+  const season = SEASONS[state.seasonIdx];
+  return Object.values(PLACES).filter(cand => {
+    if (!isLegAllowed(fromId, cand.id, vehicle, visitedSet)) return false;
+    if (requireFinalDestEligible) {
+      if (cand.id === "gakuen") return false;
+      if (!isPlaceOpenInSeason(cand.id, season.id)) return false;
+      if (vehicle.id === "train" && cand.kind === "local") return false;
+    }
+    return true;
+  });
+}
+
+function validateRoute(route, vehicle) {
+  if (route.length < 2) return "経路が不足しています。";
+
+  const finalDestId = route[route.length - 1];
+  if (vehicle.id === "train" && PLACES[finalDestId]?.kind === "local") {
+    return `貸切列車は地方レース場（${PLACES[finalDestId].name}）を目的地に取れません。`;
+  }
+
+  if (vehicle.id === "train") {
+    const visited = new Set();
+    for (let i = 0; i < route.length; i++) {
+      const nodeId = route[i];
+      if (visited.has(nodeId)) {
+        return `貸切列車は折り返し（同一拠点「${PLACES[nodeId].name}」の再訪・一筆書き不可）が禁止されています。`;
+      }
+      visited.add(nodeId);
+    }
+  }
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const from = PLACES[route[i]];
+    const to = PLACES[route[i + 1]];
+    if (vehicle.id === "train") {
+      if (!isTrainEdgeAllowed(from.id, to.id)) {
+        if ((from.id === "miho" && to.id === "niigata") || (from.id === "niigata" && to.id === "miho")) {
+          return `美浦TCと新潟は行き帰りとも直通不可です（新潟へはトレセン学園または東京経由）。`;
+        }
+        return `貸切列車の線路接続がありません（${from.name} → ${to.name}）。`;
+      }
+    }
+    if (vehicle.id === "ferry") {
+      if ((to.kind === "course" || to.kind === "local") && !to.port) {
+        return `大型フェリーは港近接場中心です（${to.name}は港近接対象外）。`;
+      }
+    }
+  }
+  return null;
+}
+
+function canAinoshiDropAt(destId, arrivedPlaceId) {
+  if (destId === arrivedPlaceId) return true;
+  const dest = PLACES[destId];
+  const arrived = PLACES[arrivedPlaceId];
+  if (!dest || !arrived || dest.kind !== "local") return false;
+
+  const groupMap = {
+    kanto: ["tokyo", "nakayama", "miho", "gakuen"],
+    tokai: ["chukyo"],
+    kansai: ["hanshin", "kyoto", "ritto"],
+    kyushu: ["kokura"],
+    tohoku: ["fukushima"],
+    hokkaido: ["sapporo", "hakodate"]
+  };
+  const hubs = groupMap[dest.area] || [];
+  return hubs.includes(arrivedPlaceId);
+}
+
+function isAreaMatch(destId, arrivedPlaceId) {
+  if (destId === arrivedPlaceId) return true;
+  const dest = PLACES[destId];
+  const arrived = PLACES[arrivedPlaceId];
+  if (!dest || !arrived) return false;
+  if ((dest.id === "sapporo" || dest.id === "hakodate") && (arrived.id === "sapporo" || arrived.id === "hakodate")) {
+    return true;
+  }
+  return canAinoshiDropAt(destId, arrivedPlaceId);
+}
+
+function computeSeatEffect(pax, seatIndex) {
+  const styleMeta = getStyleMeta(pax.style);
+  const isEdge = isEdgeSeatIndex(seatIndex);
+
+  if (!styleMeta.unstable) {
+    const mult = isEdge ? 0.96 : 0.94;
+    const label = isEdge ? "端席(安定枠・楽)" : "中央席(安定枠・楽)";
+    return { mult, label, isEdge };
+  }
+
+  const randRoll = (Math.random() * 2 - 1) * 0.14;
+  if (isEdge) {
+    const mult = Math.max(0.76, 0.85 + randRoll);
+    return { mult, label: "端席(外景色で増えにくい傾向・乱数有)", isEdge };
+  } else {
+    const mult = Math.max(0.86, 1.05 + randRoll);
+    return { mult, label: "中央席(気性波あり・乱数有)", isEdge };
+  }
+}
+
+function computePaxScore(pax, reachedDest, isFinalDest, isAinoshi = false) {
+  if (pax.stress >= 100) return -60;
+  const isOp = pax.surface === "障害";
+  const opBonus = isOp ? 115 : 0;
+  let arrivalBase = 15;
+  if (reachedDest) {
+    if (isAinoshi) {
+      arrivalBase = 78;
+    } else {
+      arrivalBase = isFinalDest ? 85 : 95;
+    }
+  }
+  return Math.round(Math.max(10, 115 - pax.stress) + arrivalBase + opBonus);
+}
+
+function computeGakuenDirection(route) {
+  const gIdx = route.indexOf("gakuen");
+  let targetPlace = null;
+
+  if (gIdx !== -1) {
+    if (gIdx + 1 < route.length) {
+      targetPlace = PLACES[route[gIdx + 1]];
+    } else if (gIdx - 1 >= 0) {
+      targetPlace = PLACES[route[gIdx - 1]];
+    }
+  }
+
+  if (!targetPlace) {
+    const startP = PLACES[route[0]];
+    const endP = PLACES[route[route.length - 1]];
+    const dx = endP.x - startP.x;
+    const dy = endP.y - startP.y;
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+      return { label: "待機（東）", dx: 1, dy: 0 };
+    }
+    return vectorToCompass(dx, dy);
+  }
+
+  const gPlace = PLACES.gakuen;
+  const dx = targetPlace.x - gPlace.x;
+  const dy = targetPlace.y - gPlace.y;
+  return vectorToCompass(dx, dy);
+}
+
+function vectorToCompass(dx, dy) {
+  const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const dirs = [
+    { name: "東", deg: 0 },
+    { name: "北東", deg: 45 },
+    { name: "北", deg: 90 },
+    { name: "北西", deg: 135 },
+    { name: "西", deg: 180 },
+    { name: "南西", deg: -135 },
+    { name: "南", deg: -90 },
+    { name: "南東", deg: -45 }
+  ];
+  let best = dirs[0];
+  let bestDiff = 999;
+  for (const d of dirs) {
+    let diff = Math.abs(angleDeg - d.deg);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = d;
+    }
+  }
+  const rad = (best.deg * Math.PI) / 180;
+  return {
+    label: best.name,
+    dx: Math.cos(rad),
+    dy: -Math.sin(rad)
+  };
+}
+
+function appendLog(text, cls = "") {
+  const div = document.createElement("div");
+  div.className = `log-entry ${cls}`;
+  div.textContent = text;
+  const box = document.getElementById("log-box");
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, v);
+  }
+  return el;
+}
+
+function renderJapanMap(route) {
+  const svg = document.getElementById("map-japan");
+  svg.innerHTML = "";
+
+  const landPolys = [
+    "218,16 294,22 298,64 268,94 232,100 218,74 224,42",
+    "222,112 252,120 256,164 246,198 238,218 196,228 176,240 138,244 118,262 72,268 42,306 24,292 66,246 122,234 152,222 184,216 216,198 226,154 218,124"
+  ];
+  landPolys.forEach(pts => {
+    svg.appendChild(svgEl("polygon", {
+      points: pts,
+      fill: "#1a2434",
+      stroke: "#2d3e57",
+      "stroke-width": "1.2"
+    }));
+  });
+
+  svg.appendChild(svgEl("line", {
+    x1: 236, y1: 152, x2: 238, y2: 88,
+    stroke: "#23364c", "stroke-width": "1.4", "stroke-dasharray": "3 3"
+  }));
+  svg.appendChild(svgEl("line", {
+    x1: 136, y1: 244, x2: 62, y2: 274,
+    stroke: "#23364c", "stroke-width": "1.4", "stroke-dasharray": "3 3"
+  }));
+
+  TRAIN_DIRECTED_EDGES.forEach(([u, v]) => {
+    const a = PLACES[u], b = PLACES[v];
+    if (!a || !b) return;
+    svg.appendChild(svgEl("line", {
+      x1: a.jpX, y1: a.jpY, x2: b.jpX, y2: b.jpY,
+      stroke: "#28394f", "stroke-width": "1.0", "stroke-dasharray": "2 2"
+    }));
+  });
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = PLACES[route[i]], b = PLACES[route[i + 1]];
+    const passed = state.phase === "RUN" && i < state.currentNodeIdx;
+    const gLeg = isGakuenLeg(a.id, b.id);
+    svg.appendChild(svgEl("line", {
+      x1: a.jpX, y1: a.jpY, x2: b.jpX, y2: b.jpY,
+      stroke: passed ? "#3fb950" : gLeg ? "#38bdf8" : "#58a6ff",
+      "stroke-width": "2.8",
+      "stroke-dasharray": gLeg ? "4 2" : ""
+    }));
+    const mx = (a.jpX + b.jpX) / 2;
+    const my = (a.jpY + b.jpY) / 2;
+    const stepLbl = svgEl("text", {
+      x: mx, y: my - 3,
+      "text-anchor": "middle",
+      "font-size": "8",
+      fill: "#93c5fd"
+    });
+    stepLbl.textContent = `${i + 1}`;
+    svg.appendChild(stepLbl);
+  }
+
+  svg.appendChild(svgEl("rect", {
+    x: 184, y: 174, width: 68, height: 60, rx: 4,
+    fill: "none", stroke: "#475d7a", "stroke-width": "1", "stroke-dasharray": "2 2"
+  }));
+  svg.appendChild(svgEl("rect", {
+    x: 118, y: 214, width: 68, height: 42, rx: 4,
+    fill: "none", stroke: "#475d7a", "stroke-width": "1", "stroke-dasharray": "2 2"
+  }));
+
+  Object.values(PLACES).forEach(p => {
+    const rIdx = route.indexOf(p.id);
+    const inRoute = rIdx !== -1;
+    const isCurrent = state.phase === "RUN" && state.currentNodeIdx === rIdx;
+    const fill =
+      isCurrent ? "#facc15" :
+      p.kind === "tc" ? "#c084fc" :
+      p.kind === "gakuen" ? "#38bdf8" :
+      p.kind === "local" ? "#34d399" :
+      inRoute ? "#58a6ff" : "#5e7491";
+
+    svg.appendChild(svgEl("circle", {
+      cx: p.jpX, cy: p.jpY,
+      r: isCurrent ? "6.2" : inRoute ? "4.8" : "3.5",
+      fill, stroke: "#0d131c", "stroke-width": "1.1"
+    }));
+
+    const lbl = svgEl("text", {
+      x: p.jpX + (p.lx || 0),
+      y: p.jpY + (p.ly || -7),
+      "text-anchor": "middle",
+      "font-size": "7.8",
+      fill: inRoute || p.kind === "gakuen" || p.kind === "tc" || p.kind === "local" ? "#e8eef7" : "#9db0c9"
+    });
+    lbl.textContent = p.name.replace("レース場", "");
+    svg.appendChild(lbl);
+  });
+}
+
+function renderKantoMap(route) {
+  const svg = document.getElementById("map-kanto");
+  svg.innerHTML = "";
+  const placeIds = ["miho", "urawa", "funabashi", "nakayama", "gakuen", "tokyo", "ooi", "kawasaki"];
+  const idSet = new Set(placeIds);
+
+  svg.appendChild(svgEl("rect", {
+    x: 10, y: 10, width: 220, height: 130, rx: 8,
+    fill: "#151f2e", stroke: "#283952", "stroke-width": "1"
+  }));
+
+  for (let i = 0; i < placeIds.length; i++) {
+    for (let j = i + 1; j < placeIds.length; j++) {
+      const a = PLACES[placeIds[i]], b = PLACES[placeIds[j]];
+      if (!isTrainEdgeAllowed(a.id, b.id)) continue;
+      svg.appendChild(svgEl("line", {
+        x1: a.kX, y1: a.kY, x2: b.kX, y2: b.kY,
+        stroke: "#25364d", "stroke-width": "1.0", "stroke-dasharray": "2 2"
+      }));
+    }
+  }
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = PLACES[route[i]], b = PLACES[route[i + 1]];
+    if (!idSet.has(a.id) && !idSet.has(b.id)) continue;
+    const ax = a.kX ?? (a.jpX > 210 ? 215 : 25);
+    const ay = a.kY ?? (a.jpY < 180 ? 20 : 132);
+    const bx = b.kX ?? (b.jpX > 210 ? 215 : 25);
+    const by = b.kY ?? (b.jpY < 180 ? 20 : 132);
+    const passed = state.phase === "RUN" && i < state.currentNodeIdx;
+    const gLeg = isGakuenLeg(a.id, b.id);
+    svg.appendChild(svgEl("line", {
+      x1: ax, y1: ay, x2: bx, y2: by,
+      stroke: passed ? "#3fb950" : gLeg ? "#38bdf8" : "#58a6ff",
+      "stroke-width": "2.4",
+      "stroke-dasharray": gLeg ? "4 2" : ""
+    }));
+  }
+
+  const gPlace = PLACES.gakuen;
+  const dir = computeGakuenDirection(route);
+  document.getElementById("ui-gakuen-dir-label").textContent = `学園破線: ${dir.label}`;
+
+  const rayLen = 30;
+  const endX = Math.max(20, Math.min(220, gPlace.kX + dir.dx * rayLen));
+  const endY = Math.max(20, Math.min(130, gPlace.kY + dir.dy * rayLen));
+
+  svg.appendChild(svgEl("line", {
+    x1: gPlace.kX, y1: gPlace.kY,
+    x2: endX, y2: endY,
+    stroke: "#38bdf8",
+    "stroke-width": "2.0",
+    "stroke-dasharray": "4 3"
+  }));
+  svg.appendChild(svgEl("circle", {
+    cx: endX, cy: endY, r: "3.0",
+    fill: "#38bdf8"
+  }));
+  const dirTxt = svgEl("text", {
+    x: endX + dir.dx * 10,
+    y: endY + dir.dy * 9 + 3,
+    "text-anchor": "middle",
+    "font-size": "8.5",
+    "font-weight": "700",
+    fill: "#7dd3fc"
+  });
+  dirTxt.textContent = dir.label;
+  svg.appendChild(dirTxt);
+
+  placeIds.forEach(pid => {
+    const p = PLACES[pid];
+    const rIdx = route.indexOf(p.id);
+    const inRoute = rIdx !== -1;
+    const isCurrent = state.phase === "RUN" && state.currentNodeIdx === rIdx;
+    const fill =
+      isCurrent ? "#facc15" :
+      p.kind === "tc" ? "#c084fc" :
+      p.kind === "gakuen" ? "#38bdf8" :
+      p.kind === "local" ? "#34d399" :
+      inRoute ? "#58a6ff" : "#6a82a3";
+
+    svg.appendChild(svgEl("circle", {
+      cx: p.kX, cy: p.kY,
+      r: isCurrent ? "6.8" : inRoute ? "5.3" : "4.2",
+      fill,
+      stroke: p.kind === "gakuen" ? "#e0f2fe" : "#0d131c",
+      "stroke-width": p.kind === "gakuen" ? "1.5" : "1.1",
+      "stroke-dasharray": p.kind === "gakuen" ? "2 1" : ""
+    }));
+
+    const t = svgEl("text", {
+      x: p.kX + (p.klx || 0),
+      y: p.kY + (p.kly || -8),
+      "text-anchor": "middle",
+      "font-size": "8.2",
+      fill: "#e8eef7"
+    });
+    t.textContent = p.name.replace("レース場", "");
+    svg.appendChild(t);
+  });
+}
+
+function renderKansaiMap(route) {
+  const svg = document.getElementById("map-kansai");
+  svg.innerHTML = "";
+  const placeIds = ["kasamatsu", "nagoya", "chukyo", "ritto", "kyoto", "hanshin", "sonoda", "himeji"];
+  const idSet = new Set(placeIds);
+
+  svg.appendChild(svgEl("rect", {
+    x: 10, y: 10, width: 220, height: 130, rx: 8,
+    fill: "#151f2e", stroke: "#283952", "stroke-width": "1"
+  }));
+
+  for (let i = 0; i < placeIds.length; i++) {
+    for (let j = i + 1; j < placeIds.length; j++) {
+      const a = PLACES[placeIds[i]], b = PLACES[placeIds[j]];
+      if (!isTrainEdgeAllowed(a.id, b.id)) continue;
+      svg.appendChild(svgEl("line", {
+        x1: a.wX, y1: a.wY, x2: b.wX, y2: b.wY,
+        stroke: "#25364d", "stroke-width": "1.0", "stroke-dasharray": "2 2"
+      }));
+    }
+  }
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = PLACES[route[i]], b = PLACES[route[i + 1]];
+    if (!idSet.has(a.id) && !idSet.has(b.id)) continue;
+    const ax = a.wX ?? (a.jpX < 130 ? 22 : 218);
+    const ay = a.wY ?? 128;
+    const bx = b.wX ?? (b.jpX < 130 ? 22 : 218);
+    const by = b.wY ?? 128;
+    const passed = state.phase === "RUN" && i < state.currentNodeIdx;
+    const gLeg = isGakuenLeg(a.id, b.id);
+    svg.appendChild(svgEl("line", {
+      x1: ax, y1: ay, x2: bx, y2: by,
+      stroke: passed ? "#3fb950" : gLeg ? "#38bdf8" : "#58a6ff",
+      "stroke-width": "2.4",
+      "stroke-dasharray": gLeg ? "4 2" : ""
+    }));
+  }
+
+  placeIds.forEach(pid => {
+    const p = PLACES[pid];
+    const rIdx = route.indexOf(p.id);
+    const inRoute = rIdx !== -1;
+    const isCurrent = state.phase === "RUN" && state.currentNodeIdx === rIdx;
+    const fill =
+      isCurrent ? "#facc15" :
+      p.kind === "tc" ? "#c084fc" :
+      p.kind === "local" ? "#34d399" :
+      inRoute ? "#58a6ff" : "#6a82a3";
+
+    svg.appendChild(svgEl("circle", {
+      cx: p.wX, cy: p.wY,
+      r: isCurrent ? "6.8" : inRoute ? "5.3" : "4.2",
+      fill, stroke: "#0d131c", "stroke-width": "1.1"
+    }));
+
+    const t = svgEl("text", {
+      x: p.wX + (p.wlx || 0),
+      y: p.wY + (p.wly || -8),
+      "text-anchor": "middle",
+      "font-size": "8.0",
+      fill: "#e8eef7"
+    });
+    t.textContent = p.name.replace("レース場", "");
+    svg.appendChild(t);
+  });
+}
+
+function renderMaps(route) {
+  renderJapanMap(route);
+  renderKantoMap(route);
+  renderKansaiMap(route);
+}
+
+function renderStressBreakdown() {
+  const box = document.getElementById("stress-detail-box");
+  const ridingOrDropped = state.seats
+    .filter(s => s.paxId)
+    .map(s => ({ seat: s, pax: state.passengers.find(p => p.id === s.paxId) }))
+    .filter(x => x.pax);
+
+  if (ridingOrDropped.length === 0) {
+    box.innerHTML = "<strong>乗客別ストレス内訳：</strong> 未運行";
+    return;
+  }
+
+  const lines = ridingOrDropped.map(({ seat, pax }) => {
+    const deltaStr = pax.lastDelta === 0
+      ? "±0"
+      : (pax.lastDelta > 0 ? `+${pax.lastDelta.toFixed(1)}` : pax.lastDelta.toFixed(1));
+    const stText = seat.status === "DROPPED" ? "【降車済】" : `【乗車中・適性係数${pax.transportFactor}】`;
+    const posKind = isEdgeSeatIndex(seat.index) ? "端席" : "中央席";
+    return `<div>#${seat.index + 1}(${posKind}) <strong>${pax.name}</strong> <span class="hint">(${pax.nameEn})</span> ${stText} ストレス <strong>${Math.round(pax.stress)}</strong> (${deltaStr}) — <span class="hint">${pax.lastReason}</span></div>`;
+  });
+  box.innerHTML = `<div style="margin-bottom:4px;"><strong>乗客別ストレス内訳（直近区間）：</strong></div>${lines.join("")}`;
+}
+
+function assignPaxToSeat(paxId, targetSeatIndex) {
+  const vehicle = VEHICLES[state.vehicleId];
+  if (state.phase !== "SETUP" || targetSeatIndex < 0 || targetSeatIndex >= vehicle.seats) return;
+  const pax = state.passengers.find(p => p.id === paxId);
+  if (!pax) return;
+
+  const prevSeat = state.seats.find(s => s.paxId === paxId);
+  const targetSeat = state.seats[targetSeatIndex];
+  if (prevSeat && prevSeat.index === targetSeatIndex) return;
+
+  const displacedPaxId = targetSeat.paxId;
+  if (prevSeat) {
+    prevSeat.paxId = displacedPaxId || null;
+    prevSeat.status = displacedPaxId ? "RIDING" : "EMPTY";
+  }
+  targetSeat.paxId = paxId;
+  targetSeat.status = "RIDING";
+  state.selectedPaxId = paxId;
+}
+
+let dragState = null;
+const ghostEl = document.getElementById("drag-ghost");
+
+function beginPointerDrag(e, payload) {
+  if (state.phase !== "SETUP") return;
+  dragState = {
+    ...payload,
+    startX: e.clientX,
+    startY: e.clientY,
+    active: false,
+    overSeatIndex: null
+  };
+}
+
+window.addEventListener("pointermove", e => {
+  if (!dragState) return;
+  const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+  if (!dragState.active && dist > 6) {
+    dragState.active = true;
+    const pax = state.passengers.find(p => p.id === dragState.paxId);
+    ghostEl.textContent = pax ? `${pax.name}（宛:${PLACES[pax.destId].name}）` : "移動中";
+    ghostEl.style.display = "block";
+  }
+  if (!dragState.active) return;
+
+  ghostEl.style.left = `${e.clientX}px`;
+  ghostEl.style.top = `${e.clientY}px`;
+
+  document.querySelectorAll(".seat-box.drag-over").forEach(el => el.classList.remove("drag-over"));
+  const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest(".seat-box");
+  if (targetEl && !targetEl.classList.contains("disabled-seat")) {
+    const idx = Number(targetEl.dataset.seatIndex);
+    dragState.overSeatIndex = idx;
+    targetEl.classList.add("drag-over");
+  } else {
+    dragState.overSeatIndex = null;
+  }
+});
+
+window.addEventListener("pointerup", () => {
+  if (!dragState) return;
+  const wasDragging = dragState.active;
+  const targetIdx = dragState.overSeatIndex;
+  const sourceType = dragState.sourceType;
+  const paxId = dragState.paxId;
+
+  ghostEl.style.display = "none";
+  document.querySelectorAll(".seat-box.drag-over").forEach(el => el.classList.remove("drag-over"));
+  dragState = null;
+
+  if (wasDragging && targetIdx !== null && targetIdx !== undefined) {
+    assignPaxToSeat(paxId, targetIdx);
+    renderAll();
+  } else if (wasDragging && sourceType === "seat") {
+    const s = state.seats.find(st => st.paxId === paxId);
+    if (s) {
+      s.paxId = null;
+      s.status = "EMPTY";
+      renderAll();
+    }
+  }
+});
+
+function renderAll() {
+  const season = SEASONS[state.seasonIdx];
+  const vehicle = VEHICLES[state.vehicleId];
+  const route = getFullRoute();
+
+  const seasonEl = document.getElementById("ui-season");
+  seasonEl.textContent = season.name;
+  seasonEl.className = season.cssClass;
+  document.getElementById("ui-season-bias").textContent = `(${season.biasLabel})`;
+  document.getElementById("ui-turn").textContent = state.turn;
+  document.getElementById("ui-phase").textContent =
+    state.phase === "SETUP" ? "事前設定" :
+    state.phase === "RUN" ? (state.paused ? "一時停止中" : "運行中（観賞）") :
+    state.phase === "TURN_END" ? "ターン終了" : "最終結果";
+  document.getElementById("ui-score").textContent = state.score;
+  document.getElementById("ui-highscore").textContent = state.highScore;
+  document.getElementById("ui-funds").textContent = state.funds;
+
+  const isSetup = state.phase === "SETUP";
+  document.getElementById("btn-start").disabled = !isSetup;
+  document.getElementById("btn-pause").disabled = state.phase !== "RUN";
+  document.getElementById("btn-pause").textContent = state.paused ? "再開" : "一時停止";
+  document.getElementById("btn-speed").textContent = state.speedMs === 1100 ? "速度: 標準" : "速度: ゆっくり";
+  document.getElementById("btn-hi-search").disabled = !isSetup;
+  document.getElementById("btn-qa").disabled = !isSetup;
+  document.getElementById("btn-reset").disabled = state.phase === "RUN";
+
+  document.getElementById("sel-vehicle").disabled = !isSetup;
+  document.getElementById("sel-origin").disabled = !isSetup || state.turn > 1;
+  document.getElementById("sel-dest").disabled = !isSetup;
+  document.getElementById("sel-waypoint").disabled = !isSetup;
+  document.getElementById("btn-add-wp").disabled = !isSetup || state.waypoints.length >= MAX_WAYPOINTS;
+  document.getElementById("btn-undo-wp").disabled = !isSetup || state.waypoints.length === 0;
+  document.getElementById("btn-clear-wp").disabled = !isSetup || state.waypoints.length === 0;
+
+  document.getElementById("ui-origin-lock").textContent =
+    state.turn === 1 ? "※トレセン学園からも出発可" : "※前ターン最終到達地から出発";
+
+  document.getElementById("ui-vehicle-desc").textContent = `${vehicle.desc} / 維持費:${vehicle.cost}`;
+
+  let totalKm = 0;
+  let totalMin = 0;
+  const legTexts = [];
+  for (let i = 0; i < route.length - 1; i++) {
+    const m = calcLegMetrics(route[i], route[i + 1], vehicle);
+    totalKm += m.km;
+    totalMin += m.minutes;
+    legTexts.push(`${PLACES[route[i]].name}→${PLACES[route[i + 1]].name}: ${m.km}km/${m.speedKmh}km/h(${m.minutes}分)`);
+  }
+  const err = validateRoute(route, vehicle);
+  document.getElementById("ui-route-summary").textContent =
+    err ? `⚠ 経路制限あり` : `合計 ${totalKm}km / 推定 ${totalMin}分（${vehicle.speedKmh}km/h基準）`;
+
+  document.getElementById("ui-route-mode-tag").textContent =
+    state.waypoints.length === 0 ? "直行ルート（経由 0/4）" : `経由 ${state.waypoints.length}/${MAX_WAYPOINTS} 箇所`;
+  document.getElementById("leg-breakdown").textContent =
+    legTexts.length ? legTexts.join(" ／ ") : "区間なし";
+
+  const fbEl = document.getElementById("ui-route-feedback");
+  if (err) {
+    fbEl.className = "msg-err";
+    fbEl.textContent = `経路エラー: ${err}`;
+  } else if (state.routeFeedback) {
+    fbEl.className = state.routeFeedbackType;
+    fbEl.textContent = state.routeFeedback;
+  } else {
+    fbEl.className = "hint";
+    fbEl.textContent = `各地のレース場にウマ娘を運んであげてください！地方宛てはあいのり下車にも対応します。`;
+  }
+
+  renderMaps(route);
+
+  const chainEl = document.getElementById("route-chain");
+  chainEl.innerHTML = "";
+  route.forEach((pid, idx) => {
+    const p = PLACES[pid];
+    const span = document.createElement("span");
+    const cls = [
+      "node-chip",
+      p.kind === "tc" ? "is-tc" : "",
+      p.kind === "gakuen" ? "is-gakuen" : "",
+      p.kind === "local" ? "is-local" : "",
+      state.phase === "RUN" && state.currentNodeIdx === idx ? "is-current" : ""
+    ].filter(Boolean).join(" ");
+    span.className = cls;
+    const tag = idx === 0 ? "発" : idx === route.length - 1 ? "着" : `経${idx}`;
+    span.textContent = `${tag}:${p.name}`;
+    chainEl.appendChild(span);
+    if (idx < route.length - 1) {
+      const arrow = document.createElement("span");
+      arrow.className = "hint";
+      arrow.textContent = "→";
+      chainEl.appendChild(arrow);
+    }
+  });
+
+  const selPax = state.passengers.find(p => p.id === state.selectedPaxId);
+  document.getElementById("ui-selected-pax-hint").textContent = selPax ? `選択中: ${selPax.name}` : "未選択";
+
+  const noteEl = document.getElementById("ui-seat-context-note");
+  if (selPax) {
+    const sMeta = getStyleMeta(selPax.style);
+    noteEl.textContent = sMeta.unstable
+      ? `${selPax.name}（${selPax.style}）: 端席は外景色で増えにくい傾向（乱数あり・一律正解なし）`
+      : `${selPax.name}（${selPax.style}）: 安定枠のため端席・中央席どちらでも楽`;
+  } else {
+    noteEl.textContent = "乗客選択で相性目安を表示";
+  }
+
+  const paxListEl = document.getElementById("pax-list");
+  paxListEl.innerHTML = "";
+  const boardedIds = new Set(state.seats.filter(s => s.paxId).map(s => s.paxId));
+  state.passengers.forEach(pax => {
+    const destPlace = PLACES[pax.destId];
+    const onRoute = route.some(rId => isAreaMatch(pax.destId, rId));
+    const styleMeta = getStyleMeta(pax.style);
+    const destBadge = destPlace.kind === "gakuen"
+      ? `<span class="badge gakuen">学園宛</span>`
+      : destPlace.kind === "tc"
+      ? `<span class="badge tc">TC宛</span>`
+      : destPlace.kind === "local"
+      ? `<span class="badge local">地方宛</span>`
+      : "";
+    const opBadge = pax.surface === "障害" ? `<span class="badge op">ハードルOPクラス</span>` : "";
+    const div = document.createElement("div");
+    div.className = `pax-item ${pax.id === state.selectedPaxId ? "selected" : ""} ${boardedIds.has(pax.id) ? "boarded" : ""}`;
+    div.onclick = () => {
+      if (!isSetup) return;
+      state.selectedPaxId = pax.id;
+      renderAll();
+    };
+    div.onpointerdown = e => {
+      if (!isSetup || e.button === 2) return;
+      state.selectedPaxId = pax.id;
+      beginPointerDrag(e, { sourceType: "pool", paxId: pax.id });
+    };
+    const airBadge = state.discoveredAir[pax.id] && pax.airAptitude
+      ? `<span class="badge air">飛行機◎(判明)</span>` : "";
+    div.innerHTML = `
+      <div class="pax-top">
+        <span>${pax.name} <span class="hint">(${pax.nameEn})</span> ${destBadge}${opBadge}</span>
+        <span>目的地: <strong>${destPlace.name}</strong> ${onRoute ? '<span style="color:var(--good);">[到達圏内]</span>' : '<span style="color:var(--warn);">[未到達]</span>'}</span>
+      </div>
+      <div>
+        <span class="badge">${pax.distance}</span>
+        <span class="badge">${pax.surface}</span>
+        <span class="badge">${pax.style}（${styleMeta.label}）</span>
+        ${airBadge}
+      </div>
+      <div class="hint" style="margin-top:3px;">
+        馬場: 良${pax.going.good} / 稍${pax.going.yielding} / 重${pax.going.soft} / 不${pax.going.heavy}
+      </div>
+    `;
+    paxListEl.appendChild(div);
+  });
+
+  const seatsGrid = document.getElementById("seats-grid");
+  seatsGrid.innerHTML = "";
+  state.seats.forEach(seat => {
+    const enabled = seat.index < vehicle.seats;
+    const isEdge = isEdgeSeatIndex(seat.index);
+    const pax = seat.paxId ? state.passengers.find(p => p.id === seat.paxId) : null;
+    const box = document.createElement("div");
+    box.className = [
+      "seat-box",
+      isEdge ? "is-edge" : "is-center",
+      !enabled ? "disabled-seat" : "",
+      pax ? "occupied" : "",
+      seat.status === "DROPPED" ? "dropped" : "",
+      isSetup && enabled && selPax ? "placing-hint" : ""
+    ].filter(Boolean).join(" ");
+    box.dataset.seatIndex = seat.index;
+
+    box.onclick = () => {
+      if (!isSetup || !enabled) return;
+      if (seat.paxId) {
+        seat.paxId = null;
+        seat.status = "EMPTY";
+        renderAll();
+      } else if (state.selectedPaxId) {
+        assignPaxToSeat(state.selectedPaxId, seat.index);
+        renderAll();
+      }
+    };
+
+    box.onpointerdown = e => {
+      if (!isSetup || !enabled || !seat.paxId || e.button === 2) return;
+      beginPointerDrag(e, { sourceType: "seat", paxId: seat.paxId });
+    };
+
+    const posBadge = `<span class="seat-tag ${isEdge ? "edge" : "center"}">${isEdge ? "端" : "中"}</span>`;
+
+    if (!enabled) {
+      box.innerHTML = `<div class="seat-head"><span>#${seat.index + 1}</span>${posBadge}</div><div class="hint">対象外</div>`;
+    } else if (!pax) {
+      box.innerHTML = `<div class="seat-head"><span>#${seat.index + 1}</span>${posBadge}</div><div class="hint">空席</div>`;
+    } else {
+      const pct = Math.min(100, Math.round(pax.stress));
+      const color = pct >= 80 ? "var(--bad)" : pct >= 50 ? "var(--warn)" : "var(--good)";
+      const buffTag = pax.buffRemainingTurns > 0 ? ` [強化${pax.buffRemainingTurns}]` : "";
+      const stLabel = seat.status === "DROPPED" ? "降車済" : `St:${Math.round(pax.stress)}${buffTag}`;
+      box.innerHTML = `
+        <div class="seat-head"><span><strong>#${seat.index + 1} ${pax.name}</strong></span>${posBadge}</div>
+        <div class="hint">宛:${PLACES[pax.destId].name}</div>
+        <div>
+          <span>${stLabel}</span>
+          <div class="stress-bar"><div class="stress-fill" style="width:${pct}%;background:${color};"></div></div>
+        </div>
+      `;
+    }
+    seatsGrid.appendChild(box);
+  });
+
+  renderStressBreakdown();
+}
+
+async function waitStep(ms) {
+  let elapsed = 0;
+  const chunk = 100;
+  while (elapsed < ms) {
+    if (!state.paused) {
+      await new Promise(r => setTimeout(r, chunk));
+      elapsed += chunk;
+    } else {
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+}
+
+function finalizeTurnScore(turnScore, niigataDelivered, silent, qaStats) {
+  const season = SEASONS[state.seasonIdx];
+  const deliveredCount = state.seats.filter(s => s.paxId && s.status === "DROPPED").length;
+  if (deliveredCount >= 2) {
+    const comboBonus = (deliveredCount - 1) * 45;
+    turnScore += comboBonus;
+    if (!silent) {
+      appendLog(`複数名完走ボーナス（${deliveredCount}名）：+${comboBonus}pt`, "log-good");
+    }
+  }
+
+  if (niigataDelivered > 0) {
+    const seasonalMult = season.id === "summer" ? 2 : 1;
+    const niigataBonus = niigataDelivered * 65 * seasonalMult;
+    turnScore += niigataBonus;
+    if (season.id === "summer" && qaStats) qaStats.summerNiigataHits += 1;
+    if (!silent) {
+      appendLog(
+        `新潟輸送ボーナス（${niigataDelivered}名${season.id === "summer" ? "・夏開催集中2倍" : ""}）：+${niigataBonus}pt`,
+        "log-good"
+      );
+    }
+  }
+
+  state.score += turnScore;
+  const isNewHi = syncHighScore();
+  state.funds += Math.max(200, Math.round(turnScore * 0.8 + 350));
+  state.turnScores.push(turnScore);
+  if (!silent) {
+    appendLog(
+      `ターン${state.turn} 確定スコア: ${turnScore >= 0 ? "+" : ""}${turnScore}pt（累計 ${state.score}pt / ハイスコア ${state.highScore}pt${isNewHi ? " ★NEW!" : ""}）`,
+      isNewHi ? "log-gold" : "log-info"
+    );
+  }
+  return turnScore;
+}
+
+function executeTurnInstant(silent = false, qaStats = null) {
+  const season = SEASONS[state.seasonIdx];
+  const vehicle = VEHICLES[state.vehicleId];
+  const route = getFullRoute();
+  const err = validateRoute(route, vehicle);
+  if (err) {
+    if (qaStats) qaStats.violations.push(`T${state.turn} 経路不正: ${err}`);
+    return { turnScore: 0, error: err };
+  }
+
+  const seenNames = new Set();
+  for (const p of state.passengers) {
+    if (seenNames.has(p.name) && qaStats) {
+      qaStats.violations.push(`T${state.turn} 乗客名重複: ${p.name}`);
+    }
+    seenNames.add(p.name);
+    const nameErrs = validateNameEntry({ ja: p.name, en: p.nameEn });
+    if (nameErrs.length > 0 && qaStats) {
+      qaStats.violations.push(`T${state.turn} 馬名検証違反(${p.name}): ${nameErrs.join(", ")}`);
+    }
+    if (p.destId === state.originId && qaStats) {
+      qaStats.violations.push(`T${state.turn} 乗客${p.name}の目的地が原発地と同一`);
+    }
+    if (p.surface === "障害" && p.distance !== "長距離" && qaStats) {
+      qaStats.violations.push(`T${state.turn} ハードルOPクラス(${p.name})が長距離以外(${p.distance})`);
+    }
+    if (PLACES[p.destId]?.kind === "local" && p.surface !== "ダート" && qaStats) {
+      qaStats.violations.push(`T${state.turn} 地方宛て(${p.name})がダート以外(${p.surface})`);
+    }
+  }
+
+  let turnScore = -vehicle.cost;
+  let niigataDelivered = 0;
+  state.funds -= vehicle.cost;
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const from = PLACES[route[i]];
+    const to = PLACES[route[i + 1]];
+    const metrics = calcLegMetrics(from.id, to.id, vehicle);
+    const mins = metrics.minutes;
+    const gakuen緩和 = isGakuenLeg(from.id, to.id);
+    const seikanLeg = isSeikanCrossing(from.id, to.id);
+    const isFinalLeg = i === route.length - 2;
+
+    let seikanTriggeredForTruck = false;
+    if (seikanLeg && vehicle.id === "truck") {
+      seikanTriggeredForTruck = true;
+      state.discoveredSeikan = true;
+      if (qaStats) qaStats.seikanHits += 1;
+    }
+
+    for (const seat of state.seats) {
+      if (seat.status !== "RIDING" || !seat.paxId) continue;
+      if (seat.index >= vehicle.seats && qaStats) {
+        qaStats.violations.push(`T${state.turn} 定員超過席#${seat.index + 1}に搭乗者残留`);
+      }
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (!pax) continue;
+
+      const styleMeta = getStyleMeta(pax.style);
+      let mult = pax.transportFactor;
+      const waveJitter = (Math.random() * 2 - 1) * styleMeta.wave;
+      let styleAdj = 1 + waveJitter;
+      if (pax.surface === "障害") {
+        if (pax.style === "先行") styleAdj *= 0.85;
+        else if (pax.style === "まくり") styleAdj *= 1.25;
+      } else if (pax.style === "差し" && isFinalLeg) {
+        styleAdj *= 0.88;
+      }
+      mult *= styleAdj;
+
+      if (gakuen緩和) mult *= 0.42;
+      if (pax.buffRemainingTurns > 0) {
+        mult *= pax.buffFactor;
+        pax.buffRemainingTurns -= 1;
+      }
+      if (vehicle.id === "plane") {
+        state.discoveredAir[pax.id] = true;
+        mult *= pax.airAptitude ? 0.65 : 1.45;
+      }
+      if (seikanTriggeredForTruck) {
+        mult *= pax.seikanCalm ? 0.62 : 0.88;
+      }
+      const seatEff = computeSeatEffect(pax, seat.index);
+      mult *= seatEff.mult;
+
+      const baseRate = gakuen緩和 ? 3.8 : 6.4;
+      const delta = Math.max(1.0, (mins / 35) * baseRate * mult + (gakuen緩和 ? 0 : vehicle.swayAdd * 5));
+      pax.stress = Math.min(120, pax.stress + delta);
+      pax.lastDelta = delta;
+    }
+
+    if (to.kind === "tc") {
+      turnScore += to.tcBonusScore;
+      for (const seat of state.seats) {
+        if (seat.status !== "RIDING" || !seat.paxId) continue;
+        const pax = state.passengers.find(p => p.id === seat.paxId);
+        if (!pax) continue;
+        const healAmount = pax.style === "差し" ? to.tcHeal + 5 : to.tcHeal;
+        pax.stress = Math.max(0, pax.stress - healAmount);
+        pax.buffRemainingTurns = to.tcBuffTurns;
+      }
+    }
+
+    for (const seat of state.seats) {
+      if (seat.status !== "RIDING" || !seat.paxId) continue;
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (!pax) continue;
+      if (isAreaMatch(pax.destId, to.id)) {
+        seat.status = "DROPPED";
+        const isAinoshi = pax.destId !== to.id;
+        const isOp = pax.surface === "障害";
+        if (isOp && qaStats) qaStats.opDelivered += 1;
+        const reachedFinal = to.id === state.destId;
+        const paxScore = computePaxScore(pax, true, reachedFinal, isAinoshi);
+        turnScore += paxScore;
+        if (to.id === "niigata" && pax.stress < 100) {
+          niigataDelivered += 1;
+        }
+      }
+    }
+  }
+
+  for (const seat of state.seats) {
+    if (seat.status === "RIDING" && seat.paxId) {
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (pax) {
+        seat.status = "DROPPED";
+        const matched = isAreaMatch(pax.destId, state.destId);
+        if (matched && state.destId === "niigata" && pax.stress < 100) {
+          niigataDelivered += 1;
+        }
+        const isOp = matched && pax.surface === "障害";
+        if (isOp && qaStats) qaStats.opDelivered += 1;
+        const paxScore = computePaxScore(pax, matched, matched, matched && pax.destId !== state.destId);
+        turnScore += paxScore;
+      }
+    }
+  }
+
+  const finalTurnScore = finalizeTurnScore(turnScore, niigataDelivered, silent, qaStats);
+  return { turnScore: finalTurnScore, error: null };
+}
+
+async function runTurn() {
+  const season = SEASONS[state.seasonIdx];
+  const vehicle = VEHICLES[state.vehicleId];
+  const route = getFullRoute();
+  const err = validateRoute(route, vehicle);
+  if (err) {
+    state.routeFeedback = `出発不可: ${err}`;
+    state.routeFeedbackType = "msg-err";
+    renderAll();
+    return;
+  }
+
+  const ridingSeats = state.seats.filter(s => s.index < vehicle.seats && s.paxId);
+  if (ridingSeats.length === 0) {
+    state.routeFeedback = "出発不可: 少なくとも1名の乗客を座席に配置してください。";
+    state.routeFeedbackType = "msg-err";
+    renderAll();
+    return;
+  }
+
+  state.phase = "RUN";
+  state.paused = false;
+  state.currentNodeIdx = 0;
+  state.passengers.forEach(p => {
+    p.lastDelta = 0;
+    p.lastReason = "出発待機";
+  });
+  renderAll();
+
+  let turnScore = -vehicle.cost;
+  let niigataDelivered = 0;
+  state.funds -= vehicle.cost;
+  appendLog(`=== ターン${state.turn}（${season.name}）：${vehicle.name}（${vehicle.speedKmh}km/h）が ${PLACES[route[0]].name} を出発（維持費 -${vehicle.cost}） ===`, "log-info");
+
+  for (let i = 0; i < route.length - 1; i++) {
+    const from = PLACES[route[i]];
+    const to = PLACES[route[i + 1]];
+    const metrics = calcLegMetrics(from.id, to.id, vehicle);
+    const mins = metrics.minutes;
+    const gakuen緩和 = isGakuenLeg(from.id, to.id);
+    const seikanLeg = isSeikanCrossing(from.id, to.id);
+    const isFinalLeg = i === route.length - 2;
+
+    state.currentNodeIdx = i;
+    document.getElementById("ui-progress-label").textContent = `${from.name} → ${to.name}（${metrics.km}km / ${mins}分）`;
+    document.getElementById("run-status").innerHTML =
+      `<strong>進行中：</strong> ${from.name} → ${to.name}（${metrics.km}km / ${vehicle.speedKmh}km/h / 所要 ${mins}分 / 車両: ${vehicle.name}${gakuen緩和 ? " / トレセン学園緩和" : ""}）`;
+
+    let seikanTriggeredForTruck = false;
+    if (seikanLeg && vehicle.id === "truck") {
+      seikanTriggeredForTruck = true;
+      state.discoveredSeikan = true;
+      appendLog(`【隠し判定】${from.name}〜${to.name} で青函フェリーに乗船（海路の落ち着き判定が発生）`, "log-ferry");
+    }
+
+    for (const seat of state.seats) {
+      if (seat.status !== "RIDING" || !seat.paxId) continue;
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (!pax) continue;
+
+      const styleMeta = getStyleMeta(pax.style);
+      const reasons = [`${from.name}→${to.name}(${metrics.km}km/${mins}分)`];
+      let mult = pax.transportFactor;
+      reasons.push(`適性${pax.transportFactor}`);
+
+      const waveJitter = (Math.random() * 2 - 1) * styleMeta.wave;
+      let styleAdj = 1 + waveJitter;
+      if (pax.surface === "障害") {
+        if (pax.style === "先行") {
+          styleAdj *= 0.85;
+          reasons.push("障害先行有利");
+        } else if (pax.style === "まくり") {
+          styleAdj *= 1.25;
+          reasons.push("障害まくり不利");
+        }
+      } else if (pax.style === "差し" && isFinalLeg) {
+        styleAdj *= 0.88;
+        reasons.push("差し後半伸び噛合");
+      }
+      mult *= styleAdj;
+      reasons.push(`${pax.style}(${styleMeta.label})`);
+
+      if (gakuen緩和) {
+        mult *= 0.42;
+        reasons.push("トレセン学園緩和");
+      }
+
+      if (pax.buffRemainingTurns > 0) {
+        mult *= pax.buffFactor;
+        pax.buffRemainingTurns -= 1;
+        reasons.push("TC耐性強化あり");
+      }
+
+      if (vehicle.id === "plane") {
+        state.discoveredAir[pax.id] = true;
+        if (pax.airAptitude) {
+          mult *= 0.65;
+          reasons.push("飛行機適性あり(軽減)");
+        } else {
+          mult *= 1.45;
+          reasons.push("飛行機適性なし(負荷増)");
+        }
+      }
+
+      if (seikanTriggeredForTruck) {
+        if (pax.seikanCalm) {
+          mult *= 0.62;
+          reasons.push("青函フェリー船旅安定(隠し)");
+        } else {
+          mult *= 0.88;
+          reasons.push("青函フェリー小休止(隠し)");
+        }
+      }
+
+      const seatEff = computeSeatEffect(pax, seat.index);
+      mult *= seatEff.mult;
+      reasons.push(seatEff.label);
+
+      if (!gakuen緩和 && vehicle.swayAdd !== 0) {
+        reasons.push(`${vehicle.name}揺れ補正(${vehicle.swayAdd > 0 ? "+" : ""}${vehicle.swayAdd})`);
+      }
+
+      const baseRate = gakuen緩和 ? 3.8 : 6.4;
+      const delta = Math.max(1.0, (mins / 35) * baseRate * mult + (gakuen緩和 ? 0 : vehicle.swayAdd * 5));
+      pax.stress = Math.min(120, pax.stress + delta);
+      pax.lastDelta = delta;
+      pax.lastReason = reasons.join("・");
+    }
+
+    state.currentNodeIdx = i + 1;
+    renderAll();
+    await waitStep(state.speedMs);
+
+    if (to.kind === "tc") {
+      turnScore += to.tcBonusScore;
+      appendLog(`${to.name} 到着（寄り道+${to.tcExtraTime}分 / ストレス-${to.tcHeal} & 次${to.tcBuffTurns}区間耐性強化 / +${to.tcBonusScore}pt）`, "log-tc");
+      for (const seat of state.seats) {
+        if (seat.status !== "RIDING" || !seat.paxId) continue;
+        const pax = state.passengers.find(p => p.id === seat.paxId);
+        if (!pax) continue;
+        const before = pax.stress;
+        const healAmount = pax.style === "差し" ? to.tcHeal + 5 : to.tcHeal;
+        pax.stress = Math.max(0, pax.stress - healAmount);
+        pax.buffRemainingTurns = to.tcBuffTurns;
+        pax.lastDelta = pax.stress - before;
+        pax.lastReason = `${to.name}回復(-${healAmount})＆耐性強化付与`;
+      }
+      renderAll();
+      await waitStep(Math.round(state.speedMs * 0.75));
+    }
+
+    for (const seat of state.seats) {
+      if (seat.status !== "RIDING" || !seat.paxId) continue;
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (!pax) continue;
+
+      if (isAreaMatch(pax.destId, to.id)) {
+        seat.status = "DROPPED";
+        const isAinoshi = pax.destId !== to.id;
+        const isOp = pax.surface === "障害";
+        const reachedFinal = to.id === state.destId;
+        const paxScore = computePaxScore(pax, true, reachedFinal, isAinoshi);
+        turnScore += paxScore;
+        if (to.id === "niigata" && pax.stress < 100) {
+          niigataDelivered += 1;
+        }
+        const dropLabel = isAinoshi
+          ? `${to.name}で「${PLACES[pax.destId].name}」あいのり降車`
+          : `${to.name}で目的地到着・自動降車`;
+        pax.lastReason = `${dropLabel}${isOp ? "(ハードルOPクラス+115)" : ""}`;
+        appendLog(
+          `${dropLabel}：${pax.name}（ストレス:${Math.round(pax.stress)} / ${paxScore >= 0 ? "+" : ""}${paxScore}pt）`,
+          paxScore >= 0 ? "log-good" : "log-bad"
+        );
+      }
+    }
+
+    renderAll();
+  }
+
+  for (const seat of state.seats) {
+    if (seat.status === "RIDING" && seat.paxId) {
+      const pax = state.passengers.find(p => p.id === seat.paxId);
+      if (pax) {
+        seat.status = "DROPPED";
+        const matched = isAreaMatch(pax.destId, state.destId);
+        const isAinoshi = matched && pax.destId !== state.destId;
+        if (matched && state.destId === "niigata" && pax.stress < 100) {
+          niigataDelivered += 1;
+        }
+        const paxScore = computePaxScore(pax, matched, matched, isAinoshi);
+        turnScore += paxScore;
+        const note = isAinoshi
+          ? `${PLACES[state.destId].name}で「${PLACES[pax.destId].name}」あいのり降車`
+          : matched
+          ? "最終目的地到着"
+          : `目的地(${PLACES[pax.destId].name})未到達精算`;
+        appendLog(`${pax.name} ${note}（ストレス:${Math.round(pax.stress)} / ${paxScore >= 0 ? "+" : ""}${paxScore}pt）`, paxScore >= 0 ? "log-good" : "log-bad");
+      }
+    }
+  }
+
+  finalizeTurnScore(turnScore, niigataDelivered, false, null);
+
+  if (state.turn >= state.maxTurns) {
+    state.phase = "GAME_OVER";
+    const rank = state.score >= 2800 ? "S" : state.score >= 2000 ? "A" : state.score >= 1200 ? "B" : "C";
+    document.getElementById("result-box").innerHTML = `
+      <div><strong>5ターン完了！総合ランク: ${rank}</strong></div>
+      <div>累計スコア: <strong>${state.score}pt</strong>（ハイスコア: <strong>${state.highScore}pt</strong>）/ 最終資金: <strong>${state.funds}</strong></div>
+      <div class="hint">各ターン収支: ${state.turnScores.map((s, idx) => `T${idx + 1}:${s}`).join(" / ")}</div>
+    `;
+  } else {
+    state.phase = "TURN_END";
+    const nextOrigin = state.destId;
+    document.getElementById("result-box").textContent =
+      `ターン${state.turn} 終了（${state.turnScores[state.turnScores.length - 1]}pt）。次は ${PLACES[nextOrigin].name} から出発します...`;
+    renderAll();
+    await waitStep(1100);
+    state.turn += 1;
+    state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+    state.originId = nextOrigin;
+    document.getElementById("sel-origin").value = state.originId;
+    prepareNextTurnPassengers();
+    state.phase = "SETUP";
+  }
+
+  renderAll();
+}
+
+function buildAutoRoute(originId, vehicle, highScoreMode = false) {
+  let bestPlan = null;
+  let bestHeuristic = -Infinity;
+
+  const sampleCount = highScoreMode ? 80 : 35;
+  for (let attempt = 0; attempt < sampleCount; attempt++) {
+    const visited = vehicle.id === "train" ? new Set([originId]) : null;
+    let cur = originId;
+    const wps = [];
+    const wpCount = highScoreMode ? (1 + Math.floor(Math.random() * 3)) : Math.floor(Math.random() * 3);
+
+    let stuck = false;
+    for (let k = 0; k < wpCount; k++) {
+      const nextPool = getValidNextPlaces(cur, vehicle, visited, false).filter(p => p.id !== originId);
+      if (nextPool.length === 0) {
+        stuck = true;
+        break;
+      }
+      const nextWp = randChoice(nextPool).id;
+      wps.push(nextWp);
+      if (visited) visited.add(nextWp);
+      cur = nextWp;
+    }
+    if (stuck) continue;
+
+    const destPool = getValidNextPlaces(cur, vehicle, visited, true).filter(p => !wps.includes(p.id) && p.id !== originId);
+    if (destPool.length === 0) continue;
+
+    const dest = weightedChoice(destPool, d => SEASONS[state.seasonIdx].weights[d.id] || 1.0);
+    const route = [originId, ...wps, dest.id];
+    if (validateRoute(route, vehicle)) continue;
+
+    if (!highScoreMode) {
+      return { destId: dest.id, waypoints: wps, route };
+    }
+
+    const coveredPax = state.passengers.filter(p => route.some(rId => isAreaMatch(p.destId, rId)));
+    const tcCount = wps.filter(id => PLACES[id].kind === "tc").length;
+    const opCovered = coveredPax.filter(p => p.surface === "障害").length;
+    const niigataCovered = coveredPax.filter(p => p.destId === "niigata").length;
+    const hScore =
+      coveredPax.length * 140 +
+      opCovered * 90 +
+      tcCount * 55 +
+      niigataCovered * (SEASONS[state.seasonIdx].id === "summer" ? 130 : 60) -
+      vehicle.cost * 0.25;
+
+    if (hScore > bestHeuristic) {
+      bestHeuristic = hScore;
+      bestPlan = { destId: dest.id, waypoints: wps, route };
+    }
+  }
+
+  if (bestPlan) return bestPlan;
+
+  const directVisited = vehicle.id === "train" ? new Set([originId]) : null;
+  const directPool = getValidNextPlaces(originId, vehicle, directVisited, true);
+  if (directPool.length > 0) {
+    const fb = directPool[0];
+    return { destId: fb.id, waypoints: [], route: [originId, fb.id] };
+  }
+
+  const anyTrainHop = Object.values(PLACES).find(p => p.id !== originId && isLegAllowed(originId, p.id, vehicle, null));
+  if (anyTrainHop) {
+    return { destId: anyTrainHop.id, waypoints: [], route: [originId, anyTrainHop.id] };
+  }
+
+  return { destId: "hanshin", waypoints: [], route: [originId, "hanshin"] };
+}
+
+function selectPassengersForRoute(route, vehicle, highScoreMode) {
+  const orderedPax = [...state.passengers].sort((a, b) => {
+    const aOn = route.some(rId => isAreaMatch(a.destId, rId)) ? 1 : 0;
+    const bOn = route.some(rId => isAreaMatch(b.destId, rId)) ? 1 : 0;
+    if (aOn !== bOn) return bOn - aOn;
+    const aOp = a.surface === "障害" ? 1 : 0;
+    const bOp = b.surface === "障害" ? 1 : 0;
+    if (aOp !== bOp) return bOp - aOp;
+    return a.transportFactor - b.transportFactor;
+  });
+
+  const targetPool = highScoreMode
+    ? orderedPax.filter(p => route.some(rId => isAreaMatch(p.destId, rId)) || p.surface === "障害")
+    : orderedPax;
+  const pool = targetPool.length > 0 ? targetPool : orderedPax;
+  const maxLoad = highScoreMode ? Math.min(vehicle.seats, pool.length, 10) : Math.min(vehicle.seats, pool.length, 6);
+
+  state.seats.forEach(s => {
+    s.paxId = null;
+    s.status = "EMPTY";
+  });
+
+  for (let i = 0; i < maxLoad; i++) {
+    const pax = pool[i];
+    const isUnstable = getStyleMeta(pax.style).unstable;
+    let chosenIdx = i;
+    if (highScoreMode && isUnstable) {
+      const edgeCandidate = [0, 3, 4, 7, 8, 11, 12, 15, 16, 19].find(
+        idx => idx < vehicle.seats && !state.seats[idx].paxId
+      );
+      if (edgeCandidate !== undefined) chosenIdx = edgeCandidate;
+    }
+    if (state.seats[chosenIdx].paxId) {
+      const freeSlot = state.seats.findIndex(s => s.index < vehicle.seats && !s.paxId);
+      if (freeSlot === -1) break;
+      chosenIdx = freeSlot;
+    }
+    state.seats[chosenIdx].paxId = pax.id;
+    state.seats[chosenIdx].status = "RIDING";
+  }
+}
+
+function runHighScoreSearch(trials = 30) {
+  let sessionBest = 0;
+  let bestBreakdown = [];
+  const vehKeys = Object.keys(VEHICLES);
+
+  for (let t = 0; t < trials; t++) {
+    state.turn = 1;
+    state.seasonIdx = t % SEASONS.length;
+    state.phase = "SETUP";
+    state.score = 0;
+    state.funds = 2400;
+    state.turnScores = [];
+    state.originId = "gakuen";
+    state.vehicleId = vehKeys[t % vehKeys.length];
+    state.waypoints = [];
+    state.discoveredAir = {};
+    state.discoveredSeikan = false;
+
+    for (let turn = 1; turn <= state.maxTurns; turn++) {
+      state.turn = turn;
+      state.passengers = generatePassengersForSeason(SEASONS[state.seasonIdx]);
+      const vehicle = VEHICLES[state.vehicleId];
+      const plan = buildAutoRoute(state.originId, vehicle, true);
+      state.destId = plan.destId;
+      state.waypoints = plan.waypoints;
+      selectPassengersForRoute(plan.route, vehicle, true);
+
+      const res = executeTurnInstant(true, null);
+      if (res.error) break;
+      state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+      state.originId = state.destId;
+    }
+
+    if (state.score > sessionBest) {
+      sessionBest = state.score;
+      bestBreakdown = [...state.turnScores];
+    }
+  }
+
+  if (sessionBest > state.highScore) {
+    state.highScore = sessionBest;
+    saveHighScore(state.highScore);
+  }
+
+  appendLog(
+    `[ハイスコア探索完了] ${trials}試行×5ターン / 探索ベスト: ${sessionBest}pt（全体ハイスコア: ${state.highScore}pt / ターン内訳: ${bestBreakdown.join(" / ")}）`,
+    "log-gold"
+  );
+  document.getElementById("result-box").innerHTML = `
+    <div><strong>ハイスコア探索結果（${trials}試行×5ターン）</strong></div>
+    <div>探索ベストスコア: <strong style="color:var(--gold);">${sessionBest}pt</strong>（全体ハイスコア: <strong>${state.highScore}pt</strong>）</div>
+    <div class="hint">ベストターン内訳: ${bestBreakdown.map((s, i) => `T${i + 1}:${s}`).join(" / ")}</div>
+  `;
+
+  fullReset();
+}
+
+function runAutomatedQaSuite(trials = 20) {
+  const stats = {
+    trials,
+    totalScores: [],
+    violations: [],
+    opDelivered: 0,
+    seikanHits: 0,
+    summerNiigataHits: 0
+  };
+
+  for (const entry of HORSE_NAME_POOL) {
+    const errs = validateNameEntry(entry);
+    if (errs.length > 0) {
+      stats.violations.push(`プール定義違反(${entry.id}): ${errs.join(", ")}`);
+    }
+  }
+
+  const vehKeys = Object.keys(VEHICLES);
+
+  for (let t = 0; t < trials; t++) {
+    state.turn = 1;
+    state.seasonIdx = t % SEASONS.length;
+    state.phase = "SETUP";
+    state.score = 0;
+    state.funds = 2400;
+    state.turnScores = [];
+    state.originId = t % 2 === 0 ? "gakuen" : randChoice(Object.keys(PLACES));
+    state.vehicleId = vehKeys[t % vehKeys.length];
+    state.waypoints = [];
+    state.discoveredAir = {};
+    state.discoveredSeikan = false;
+
+    for (let turn = 1; turn <= state.maxTurns; turn++) {
+      state.turn = turn;
+      state.passengers = generatePassengersForSeason(SEASONS[state.seasonIdx]);
+      const vehicle = VEHICLES[state.vehicleId];
+      const plan = buildAutoRoute(state.originId, vehicle, false);
+      state.destId = plan.destId;
+      state.waypoints = plan.waypoints;
+      selectPassengersForRoute(plan.route, vehicle, false);
+
+      const res = executeTurnInstant(true, stats);
+      if (res.error) break;
+
+      state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+      state.originId = state.destId;
+    }
+
+    stats.totalScores.push(state.score);
+  }
+
+  const avgScore = Math.round(stats.totalScores.reduce((a, b) => a + b, 0) / trials);
+  const minScore = Math.min(...stats.totalScores);
+  const maxScore = Math.max(...stats.totalScores);
+
+  appendLog(
+    `[検証テスト完了] ${trials}試行×5ターン / 違反:${stats.violations.length}件 / 平均:${avgScore}pt (${minScore}〜${maxScore}) / ハードルOP到着:${stats.opDelivered} / 青函:${stats.seikanHits} / 夏新潟:${stats.summerNiigataHits}`,
+    stats.violations.length === 0 ? "log-good" : "log-bad"
+  );
+  stats.violations.forEach(v => appendLog(`  ! ${v}`, "log-bad"));
+
+  document.getElementById("result-box").innerHTML = `
+    <div><strong>検証テスト結果（${trials}試行×5ターン）: ${stats.violations.length === 0 ? "異常なし" : `違反 ${stats.violations.length}件`}</strong></div>
+    <div>平均スコア: <strong>${avgScore}pt</strong>（最小 ${minScore} / 最大 ${maxScore}・ハイスコア <strong>${state.highScore}pt</strong>）</div>
+    <div class="hint">プール候補数: ${HORSE_NAME_POOL.length}件（ti/si短縮適用） / ハードルOPクラス到着: ${stats.opDelivered}件 / 青函フェリー: ${stats.seikanHits}回 / 夏新潟ボーナス: ${stats.summerNiigataHits}回</div>
+  `;
+
+  fullReset();
+}
+
+function prepareNextTurnPassengers() {
+  const season = SEASONS[state.seasonIdx];
+  state.passengers = generatePassengersForSeason(season);
+  state.selectedPaxId = state.passengers[0]?.id || null;
+  state.waypoints = [];
+  state.currentNodeIdx = 0;
+  state.routeFeedback = "";
+  state.seats.forEach(s => {
+    s.paxId = null;
+    s.status = "EMPTY";
+  });
+}
+
+function initSelects() {
+  const vSel = document.getElementById("sel-vehicle");
+  vSel.innerHTML = "";
+  Object.values(VEHICLES).forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v.id;
+    opt.textContent = v.name;
+    vSel.appendChild(opt);
+  });
+  vSel.onchange = e => {
+    state.vehicleId = e.target.value;
+    state.seats.forEach(s => {
+      s.paxId = null;
+      s.status = "EMPTY";
+    });
+    state.routeFeedback = `車両を「${VEHICLES[state.vehicleId].name}」に変更したため、全座席を未配置にリセットしました。`;
+    state.routeFeedbackType = "msg-warn";
+    renderAll();
+  };
+
+  const oSel = document.getElementById("sel-origin");
+  const dSel = document.getElementById("sel-dest");
+  const wSel = document.getElementById("sel-waypoint");
+  oSel.innerHTML = "";
+  dSel.innerHTML = "";
+  wSel.innerHTML = "";
+
+  Object.values(PLACES).forEach(p => {
+    const oOpt = document.createElement("option");
+    oOpt.value = p.id;
+    oOpt.textContent = p.name;
+    oSel.appendChild(oOpt);
+
+    if (p.id !== "gakuen") {
+      const dOpt = document.createElement("option");
+      dOpt.value = p.id;
+      dOpt.textContent = p.kind === "local" ? `${p.name} [地方]` : p.name;
+      dSel.appendChild(dOpt);
+    }
+
+    const wOpt = document.createElement("option");
+    wOpt.value = p.id;
+    wOpt.textContent =
+      p.kind === "tc" ? `${p.name} [TC回復/強化]` :
+      p.kind === "gakuen" ? `${p.name} [緩和]` :
+      p.kind === "local" ? `${p.name} [地方]` : p.name;
+    wSel.appendChild(wOpt);
+  });
+
+  oSel.value = state.originId;
+  dSel.value = state.destId;
+  oSel.onchange = e => {
+    state.originId = e.target.value;
+    state.routeFeedback = "";
+    prepareNextTurnPassengers();
+    renderAll();
+  };
+  dSel.onchange = e => {
+    state.destId = e.target.value;
+    state.routeFeedback = "";
+    renderAll();
+  };
+
+  document.getElementById("btn-add-wp").onclick = () => {
+    if (state.waypoints.length >= MAX_WAYPOINTS) {
+      state.routeFeedback = `途中経由地は最大${MAX_WAYPOINTS}箇所までです。これ以上追加できません。`;
+      state.routeFeedbackType = "msg-warn";
+      renderAll();
+      return;
+    }
+    state.waypoints.push(wSel.value);
+    state.routeFeedback = `${PLACES[wSel.value].name} を経由地に追加しました（${state.waypoints.length}/${MAX_WAYPOINTS}）。`;
+    state.routeFeedbackType = "hint";
+    renderAll();
+  };
+
+  document.getElementById("btn-undo-wp").onclick = () => {
+    if (state.waypoints.length === 0) {
+      state.routeFeedback = "戻せる途中経由地がありません。";
+      state.routeFeedbackType = "msg-warn";
+      renderAll();
+      return;
+    }
+    const removed = state.waypoints.pop();
+    state.routeFeedback = `経由地「${PLACES[removed].name}」を1つ戻しました（${state.waypoints.length}/${MAX_WAYPOINTS}）。`;
+    state.routeFeedbackType = "hint";
+    renderAll();
+  };
+
+  document.getElementById("btn-clear-wp").onclick = () => {
+    state.waypoints = [];
+    state.routeFeedback = "途中経由地をすべてクリアしました。";
+    state.routeFeedbackType = "hint";
+    renderAll();
+  };
+
+  document.getElementById("btn-pause").onclick = () => {
+    if (state.phase !== "RUN") return;
+    state.paused = !state.paused;
+    renderAll();
+  };
+
+  document.getElementById("btn-speed").onclick = () => {
+    state.speedMs = state.speedMs === 1100 ? 1900 : 1100;
+    renderAll();
+  };
+
+  document.getElementById("btn-hi-search").onclick = () => runHighScoreSearch(30);
+  document.getElementById("btn-qa").onclick = () => runAutomatedQaSuite(20);
+  document.getElementById("btn-start").onclick = runTurn;
+  document.getElementById("btn-reset").onclick = () => {
+    document.getElementById("log-box").innerHTML = "";
+    document.getElementById("result-box").textContent = "5ターン終了後に総合評価を表示します。";
+    fullReset();
+  };
+}
+
+function fullReset() {
+  state.turn = 1;
+  state.seasonIdx = 0;
+  state.phase = "SETUP";
+  state.paused = false;
+  state.score = 0;
+  state.funds = 2400;
+  state.turnScores = [];
+  state.originId = "gakuen";
+  state.destId = "hanshin";
+  state.waypoints = [];
+  state.currentNodeIdx = 0;
+  state.discoveredAir = {};
+  state.discoveredSeikan = false;
+  document.getElementById("sel-origin").value = state.originId;
+  document.getElementById("sel-dest").value = state.destId;
+  prepareNextTurnPassengers();
+  renderAll();
+}
+
+initSelects();
+fullReset();
+</script>
+</body>
+</html>
